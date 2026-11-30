@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
@@ -78,7 +79,9 @@ export async function Listing({
         </Container>
       </section>
       <Container className="py-10 sm:py-14">
-        <Filters occasions={occasions.map((o) => ({ slug: o.slug, name: pick(o, "name", locale) }))} />
+        <Suspense>
+          <Filters occasions={occasions.map((o) => ({ slug: o.slug, name: pick(o, "name", locale) }))} />
+        </Suspense>
         <p className="mt-8 text-sm text-muted" role="status">
           {t("results", { count: products.length })}
         </p>
