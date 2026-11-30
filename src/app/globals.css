@@ -90,6 +90,9 @@ h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.005em;
+}
+/* Headings default to plum; .font-display only sets the typeface (inherits colour from context) */
+h1, h2, h3, h4 {
   color: var(--color-plum-700);
 }
 
