@@ -19,7 +19,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
     "partner:sync": "tsx scripts/partner-sync.ts",
-    "images:curate": "tsx scripts/curate-images.ts",
+    "images:calibrate": "tsx scripts/calibrate-images.ts",
     "jobs:work": "tsx scripts/worker.ts",
     "brand:assets": "tsx scripts/brand-assets.ts",
     "test": "vitest run",

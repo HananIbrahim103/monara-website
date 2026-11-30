@@ -1,0 +1,9 @@
+node_modules
+.next
+.next-build
+.data
+.env
+.git
+test-results
+playwright-report
+public/media

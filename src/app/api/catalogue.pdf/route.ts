@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { formatAED } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const PLUM = rgb(0.29, 0.086, 0.149);
 const OLIVE = rgb(0.333, 0.388, 0.251);

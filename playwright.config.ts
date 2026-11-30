@@ -7,6 +7,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
+  workers: 1, // flows share one server & database; keep deterministic
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: BASE, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },

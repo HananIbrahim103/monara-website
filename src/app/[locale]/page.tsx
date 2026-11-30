@@ -12,7 +12,7 @@ import { Ornament } from "@/components/brand/Wordmark";
 import { BuildingIcon, ChevronIcon, ReceiptIcon, ShieldIcon, SparkIcon, TruckIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { ConciergeTeaser } from "@/components/home/ConciergeTeaser";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 async function primaryImage(where: object) {
   const img = await db.productImage.findFirst({
@@ -139,7 +139,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   </div>
                   <p className="mt-5 font-display text-2xl text-plum-700 sm:text-[1.7rem]">{t(`nav.${c.slug}` as never)}</p>
                   <span className="mt-1 inline-block text-[0.7rem] uppercase tracking-[0.2em] text-brass-600 opacity-80 transition group-hover:opacity-100">
-                    {t("home.viewAll")} →
+                    {t("home.viewAll")} <span className="flip-rtl">→</span>
                   </span>
                 </Link>
               </Reveal>
@@ -175,7 +175,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <Link href="/corporate" className="flex h-full min-h-[180px] flex-col justify-between rounded-2xl border border-logo-cream/30 p-5 text-logo-cream transition hover:bg-logo-cream/5">
                 <BuildingIcon size={26} className="text-brass-200" />
                 <span className="font-display text-2xl !text-logo-cream">
-                  {t("nav.corporate")} <span aria-hidden>→</span>
+                  {t("nav.corporate")} <span aria-hidden className="flip-rtl">→</span>
                 </span>
               </Link>
             </Reveal>

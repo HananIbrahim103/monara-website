@@ -1,0 +1,56 @@
+# Local stack with Docker: Postgres + app + worker
+#   docker compose up --build        → http://localhost:3000
+#   docker compose run --rm seed      → load sample data (first time)
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: monarch
+      POSTGRES_PASSWORD: monarch
+      POSTGRES_DB: monarch
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monarch"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://monarch:monarch@db:5432/monarch?schema=public
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    ports: ["3000:3000"]
+    volumes: ["media:/app/public/media"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker:
+    image: node:22-bookworm-slim
+    working_dir: /src
+    command: sh -c "npm ci --no-audit --no-fund && npx prisma generate && npx tsx scripts/worker.ts"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://monarch:monarch@db:5432/monarch?schema=public
+    volumes: [".:/src", "worker_node_modules:/src/node_modules", "media:/src/public/media"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    image: node:22-bookworm-slim
+    working_dir: /src
+    profiles: ["tools"]
+    command: sh -c "npm ci --no-audit --no-fund && npx prisma migrate deploy && npx tsx prisma/seed.ts"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://monarch:monarch@db:5432/monarch?schema=public
+    volumes: [".:/src", "worker_node_modules:/src/node_modules", "media:/src/public/media"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  media:
+  worker_node_modules:

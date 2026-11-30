@@ -260,3 +260,14 @@ h1, h2, h3, h4, .font-display {
 .prose-monarch p, .prose-monarch li { line-height: 1.8; color: var(--color-ink); }
 .prose-monarch ul { list-style: disc; padding-inline-start: 1.4rem; margin: 0.8rem 0; }
 .prose-monarch a { color: var(--color-plum-700); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Arabic: letter-spacing breaks cursive joining — reset tracking and uppercase styling in RTL */
+[dir="rtl"] .eyebrow,
+[dir="rtl"] .btn,
+[dir="rtl"] .label,
+[dir="rtl"] [class*="tracking-"] {
+  letter-spacing: 0 !important;
+}
+[dir="rtl"] .eyebrow { font-size: 0.82rem; }
+[dir="rtl"] .btn { font-size: 0.95rem; }
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); display: inline-block; }
