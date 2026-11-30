@@ -1,0 +1,1079 @@
+// Monarch — Luxury Boutique · data model
+// Money is stored as integer fils (1 AED = 100 fils) to avoid float errors.
+// Bilingual text fields use a `*Ar` sibling column (English is canonical).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Identity & companies ─────────────────────────────
+
+enum Role {
+  customer
+  corporate_admin
+  corporate_buyer
+  corporate_approver
+  staff
+  admin
+  cake_maker
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  passwordHash  String?
+  role          Role      @default(customer)
+  emailVerified DateTime?
+  locale        String    @default("en")
+  marketingOptIn Boolean  @default(false)
+  whatsappOptIn Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime? // soft-delete for PDPL/GDPR erasure workflow
+
+  companies   CompanyUser[]
+  addresses   Address[]
+  orders      Order[]
+  wishlist    WishlistItem[]
+  reviews     Review[]
+  reminders   Reminder[]
+  magicLinks  MagicLinkToken[]
+  sessions    Session[]
+  auditLogs   AuditLog[]
+  cakeMaker   CakeMaker?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model MagicLinkToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Company {
+  id               String   @id @default(cuid())
+  name             String
+  trn              String?  // UAE Tax Registration Number (customer's)
+  billingEmail     String?
+  phone            String?
+  country          String?  // HQ country — international companies are priority
+  creditTermsDays  Int?     // null = prepay; approved accounts get terms
+  approvedForInvoice Boolean @default(false)
+  accountManager   String?
+  brandingAssets   Json?    // [{url, label}]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  users          CompanyUser[]
+  quotes         Quote[]
+  orders         Order[]
+  recipientLists RecipientList[]
+  addresses      Address[]
+}
+
+model CompanyUser {
+  companyId String
+  userId    String
+  role      Role     @default(corporate_buyer)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([companyId, userId])
+}
+
+model Address {
+  id           String   @id @default(cuid())
+  userId       String?
+  companyId    String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company      Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  label        String?
+  recipientName String
+  phone        String
+  emirate      String
+  area         String
+  building     String
+  street       String?
+  instructions String?
+  createdAt    DateTime @default(now())
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+enum ProductType {
+  cake
+  flowers
+  hamper
+  bundle
+  addon
+}
+
+enum ProductStatus {
+  draft
+  active
+  hidden
+  archived
+}
+
+enum Availability {
+  in_stock
+  made_to_order
+  limited
+  unavailable
+}
+
+enum ProductSource {
+  monarch
+  june_flowers
+}
+
+enum Audience {
+  corporate
+  personal
+  both
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  type             ProductType
+  status           ProductStatus @default(draft)
+  source           ProductSource @default(monarch)
+  audience         Audience      @default(both)
+  isSample         Boolean       @default(false) // seed/demo content — must be replaced before launch
+  name             String
+  nameAr           String?
+  shortDescription String?
+  shortDescriptionAr String?
+  description      String?
+  descriptionAr    String?
+  whatsInside      Json?         // [{item, brand?, qty?}]
+  dietary          String[]      // eggless, vegan, nut_free, sugar_reduced, alcohol_free, vegetarian
+  allergens        String?
+  halal            String?       // "halal" | "contains_non_halal" | "confirm" | null
+  careInfo         String?
+  priceFils        Int           // VAT-inclusive display price in fils
+  compareAtFils    Int?
+  vatInclusive     Boolean       @default(true)
+  priceIsPlaceholder Boolean     @default(false)
+  sku              String?
+  availability     Availability  @default(in_stock)
+  stockQty         Int?          // only used when availability = limited (honest low stock)
+  leadTimeHours    Int           @default(0)
+  sameDayEligible  Boolean       @default(true)
+  cutoffOverride   String?       // "HH:mm" — overrides zone cutoff (e.g. partner cutoffs)
+  emiratesServed   String[]      // empty = all configured zones
+  minCorporateQty  Int?
+  tieredPricing    Json?         // [{minQty, priceFils}]
+  personalisation  Json?         // {card:true, recipientName:true, ribbon:[...], branding:true}
+  suitableFor      String[]      // client_appreciation, vip, eid ...
+  seoTitle         String?
+  seoDescription   String?
+  featured         Boolean       @default(false)
+  bestSeller       Boolean       @default(false)
+  newArrival       Boolean       @default(false)
+  sortOrder        Int           @default(0)
+  // Partner linkage
+  partnerSourceId  String?
+  partnerSource    PartnerSource? @relation(fields: [partnerSourceId], references: [id])
+  partnerProductId String?
+  partnerUrl       String?
+  partnerPriceFils Int?          // partner's own price (cost basis for markup)
+  partnerLastSyncedAt DateTime?
+  partnerRemovedAt DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  variants    ProductVariant[]
+  images      ProductImage[]
+  categories  ProductCategoryLink[]
+  collections ProductCollectionLink[]
+  occasions   ProductOccasionLink[]
+  reviews     Review[]
+  bundleItems BundleItem[]       @relation("BundleChild")
+  bundle      Bundle?
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  wishlist    WishlistItem[]
+  changes     PartnerProductChange[]
+
+  @@unique([partnerSourceId, partnerProductId])
+  @@index([type, status])
+}
+
+model ProductVariant {
+  id         String  @id @default(cuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name       String  // "1 kg · Pistachio-rose"
+  nameAr     String?
+  options    Json    // {size:"1 kg", flavour:"pistachio_rose"}
+  priceFils  Int
+  sku        String?
+  availability Availability @default(in_stock)
+  imageId    String?
+  sortOrder  Int     @default(0)
+  partnerVariantId String?
+}
+
+enum ImageStatus {
+  approved
+  rejected
+  needs_review
+  pending
+}
+
+model ProductImage {
+  id          String      @id @default(cuid())
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  status      ImageStatus @default(pending)
+  score       Float?      // 0–100 automated curation score
+  reason      String?     // human-readable scoring notes
+  metrics     Json?       // raw metrics from the analyser
+  phash       String?     // perceptual hash (dHash) for de-duplication
+  source      String      // "monarch_upload" | "june_flowers" | "demo_openverse" | ...
+  sourceUrl   String?     // original location (internal attribution only — never hotlinked)
+  attribution String?     // credit line where licence requires it
+  isPlaceholder Boolean   @default(false)
+  storageKey  String?     // key in our storage (originals)
+  url4x5      String?     // public URLs of processed renditions
+  url1x1      String?
+  srcset4x5   Json?       // [{w, url}]
+  width       Int?
+  height      Int?
+  alt         String?
+  altAr       String?
+  isPrimary   Boolean     @default(false)
+  sortOrder   Int         @default(0)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([status])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  nameAr      String?
+  description String?
+  descriptionAr String?
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryTree")
+  productType ProductType?
+  imageUrl    String?
+  sortOrder   Int     @default(0)
+  isEnquiry   Boolean @default(false) // e.g. Custom Cakes → links to enquiry flow
+  products    ProductCategoryLink[]
+  partnerMappings PartnerCategoryMapping[]
+}
+
+model ProductCategoryLink {
+  productId  String
+  categoryId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+}
+
+model Collection {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  nameAr      String?
+  description String?
+  descriptionAr String?
+  corporate   Boolean @default(false)
+  imageUrl    String?
+  sortOrder   Int     @default(0)
+  products    ProductCollectionLink[]
+}
+
+model ProductCollectionLink {
+  productId    String
+  collectionId String
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+}
+
+model Occasion {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  name      String
+  nameAr    String?
+  corporate Boolean @default(false)
+  sortOrder Int     @default(0)
+  products  ProductOccasionLink[]
+}
+
+model ProductOccasionLink {
+  productId  String
+  occasionId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  occasion   Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, occasionId])
+}
+
+model Bundle {
+  id            String  @id @default(cuid())
+  productId     String  @unique
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  discountPct   Float   @default(0) // bundle price rule (admin-set)
+  items         BundleItem[]
+}
+
+model BundleItem {
+  id        String  @id @default(cuid())
+  bundleId  String
+  bundle    Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation("BundleChild", fields: [productId], references: [id])
+  qty       Int     @default(1)
+}
+
+// ───────────────────────────── Partner sync ─────────────────────────────
+
+model PartnerSource {
+  id            String   @id @default(cuid())
+  key           String   @unique // "june_flowers"
+  name          String
+  baseUrl       String
+  adapter       String   // "woo_store_api" | "woo_rest" | "feed"
+  enabled       Boolean  @default(false)
+  defaultMarkupPct Float @default(0)
+  cutoffTime    String?  // partner same-day cutoff "HH:mm"
+  emiratesServed String[]
+  fulfilmentEmail String?
+  fulfilmentWhatsapp String?
+  writtenPermissionConfirmed Boolean @default(false)
+  imageTermsNote String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  products   Product[]
+  runs       PartnerSyncRun[]
+  mappings   PartnerCategoryMapping[]
+  markupRules PartnerMarkupRule[]
+}
+
+model PartnerSyncRun {
+  id         String   @id @default(cuid())
+  sourceId   String
+  source     PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  trigger    String   // "manual" | "schedule" | "seed"
+  status     String   // "running" | "success" | "failed" | "partial"
+  startedAt  DateTime @default(now())
+  finishedAt DateTime?
+  stats      Json?    // {fetched, created, updated, removed, imagesApproved, ...}
+  log        String?
+  changes    PartnerProductChange[]
+}
+
+model PartnerProductChange {
+  id        String   @id @default(cuid())
+  runId     String
+  run       PartnerSyncRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  kind      String   // "created" | "price" | "stock" | "removed" | "content"
+  before    Json?
+  after     Json?
+  acknowledged Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PartnerCategoryMapping {
+  id              String   @id @default(cuid())
+  sourceId        String
+  source          PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  partnerCategory String   // partner slug
+  partnerName     String?
+  categoryId      String?
+  category        Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  occasionSlug    String?  // also tag products with a Monarch occasion
+  ignore          Boolean  @default(false)
+
+  @@unique([sourceId, partnerCategory])
+}
+
+model PartnerMarkupRule {
+  id         String  @id @default(cuid())
+  sourceId   String
+  source     PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  scope      String  // "category" | "product"
+  scopeId    String  // category slug or product id
+  markupPct  Float
+  roundTo    Int     @default(500) // round final price up to nearest X fils (500 = AED 5)
+}
+
+// ───────────────────────────── Cart & orders ─────────────────────────────
+
+model Cart {
+  id        String     @id @default(cuid())
+  token     String     @unique // httpOnly cookie
+  userId    String?
+  email     String?
+  consentRecovery Boolean @default(false)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id          String   @id @default(cuid())
+  cartId      String
+  cart        Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId   String?
+  qty         Int      @default(1)
+  personalisation Json? // {recipientName, cardMessage, ribbon}
+  createdAt   DateTime @default(now())
+}
+
+enum OrderStatus {
+  pending_payment
+  received
+  proof_pending
+  approved
+  in_production
+  packed
+  dispatched
+  delivered
+  issue
+  cancelled
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  number        String      @unique // MN-240001
+  publicToken   String      @unique // for guest tracking link
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  companyId     String?
+  company       Company?    @relation(fields: [companyId], references: [id])
+  status        OrderStatus @default(pending_payment)
+  email         String
+  phone         String
+  customerName  String
+  billing       Json?       // {name, company, trn, address}
+  poNumber      String?
+  subtotalFils  Int
+  deliveryFils  Int
+  discountFils  Int         @default(0)
+  vatFils       Int         // VAT portion (prices are VAT-inclusive)
+  totalFils     Int
+  currency      String      @default("AED")
+  locale        String      @default("en")
+  paymentMethod String      // "stripe" | "bank_transfer" | "demo"
+  notes         String?
+  consentWhatsapp Boolean   @default(false)
+  consentMarketing Boolean  @default(false)
+  audience      Audience    @default(personal)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  items      OrderItem[]
+  recipients OrderRecipient[]
+  payments   Payment[]
+  invoices   Invoice[]
+  events     OrderEvent[]
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  variantId   String?
+  name        String   // snapshot
+  variantName String?
+  unitFils    Int
+  qty         Int
+  source      ProductSource
+  personalisation Json?
+  recipientId String?
+  recipient   OrderRecipient? @relation(fields: [recipientId], references: [id])
+  fulfilmentStatus String @default("pending") // per-item routing (partner items → June Flowers)
+}
+
+model OrderRecipient {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  company      String?
+  emirate      String
+  area         String
+  building     String
+  street       String?
+  instructions String?
+  deliveryDate DateTime
+  slotId       String?
+  slotLabel    String?
+  cardMessage  String?
+  status       String   @default("scheduled")
+  items        OrderItem[]
+  delivery     Delivery?
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  actor     String?
+  visibleToCustomer Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Delivery {
+  id          String   @id @default(cuid())
+  recipientId String   @unique
+  recipient   OrderRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  status      String   @default("scheduled") // scheduled | out_for_delivery | delivered | failed
+  driver      String?
+  proofPhotoUrl String?
+  signatureName String?
+  deliveredAt DateTime?
+  updatedAt   DateTime @updatedAt
+}
+
+model DeliveryZone {
+  id              String  @id @default(cuid())
+  emirate         String  @unique // "dubai"
+  name            String
+  nameAr          String?
+  active          Boolean @default(true)
+  feeFils         Int
+  freeOverFils    Int?    // free-delivery threshold
+  sameDayCutoff   String? // "HH:mm" Asia/Dubai — null = no same-day
+  minLeadHours    Int     @default(0)
+  dailyCapacity   Int?    // max deliveries/day (null = unlimited)
+  isPlaceholder   Boolean @default(true) // values must be confirmed by business
+  slots           DeliverySlot[]
+}
+
+model DeliverySlot {
+  id        String  @id @default(cuid())
+  zoneId    String
+  zone      DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  label     String  // "10:00 – 14:00"
+  startTime String  // "10:00"
+  endTime   String  // "14:00"
+  capacity  Int?
+  active    Boolean @default(true)
+}
+
+model BlackoutDate {
+  id      String   @id @default(cuid())
+  date    DateTime @db.Date
+  emirate String?  // null = all
+  reason  String?
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider    String   // "stripe" | "demo" | "bank_transfer"
+  providerRef String?
+  amountFils  Int
+  status      String   // "pending" | "succeeded" | "failed" | "refunded"
+  raw         Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id])
+  quoteId   String?
+  quote     Quote?   @relation(fields: [quoteId], references: [id])
+  kind      String   // "quotation" | "proforma" | "tax"
+  number    String   @unique
+  totalFils Int
+  vatFils   Int
+  pdfKey    String?
+  issuedAt  DateTime @default(now())
+}
+
+// ───────────────────────────── Corporate ─────────────────────────────
+
+model Quote {
+  id            String   @id @default(cuid())
+  reference     String   @unique // QT-24-0001
+  companyId     String?
+  company       Company? @relation(fields: [companyId], references: [id])
+  companyName   String
+  contactName   String
+  role          String?
+  email         String
+  phone         String
+  budgetPerGift String?
+  quantity      Int?
+  occasion      String?
+  deliveryDate  DateTime?
+  cities        String[]
+  brandingNeeds String[]
+  logoKey       String?
+  dietaryNeeds  String?
+  notes         String?
+  status        String   @default("new") // new | contacted | proposal_sent | won | lost
+  source        String   @default("quote_form") // quote_form | hamper_enquiry | concierge | campaign_planner
+  totalFils     Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  items         QuoteItem[]
+  proofs        BrandingProof[]
+  invoices      Invoice[]
+}
+
+model QuoteItem {
+  id        String  @id @default(cuid())
+  quoteId   String
+  quote     Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  productId String?
+  name      String
+  qty       Int
+  unitFils  Int
+}
+
+model BrandingProof {
+  id         String   @id @default(cuid())
+  quoteId    String
+  quote      Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  placement  String   // ribbon | sleeve | card | box | sticker
+  logoKey    String
+  mockupKey  String?
+  status     String   @default("pending") // pending | approved | changes_requested
+  token      String   @unique
+  comment    String?
+  decidedAt  DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model RecipientList {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  rows      Json     // validated recipient rows
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────────── Custom cakes & hampers ─────────────────────────────
+
+model CakeFlavour {
+  id           String  @id @default(cuid())
+  slug         String  @unique
+  name         String
+  nameAr       String?
+  pricePerKgFils Int
+  active       Boolean @default(true)
+  sortOrder    Int     @default(0)
+}
+
+model CakeFilling {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  name      String
+  nameAr    String?
+  kind      String  @default("filling") // filling | finish
+  priceFils Int     @default(0)
+  active    Boolean @default(true)
+}
+
+model CakeSize {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  label     String  // "1 kg"
+  kg        Float
+  servings  String  // "8–10"
+  leadHours Int     @default(48)
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model CakeAddon {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  name      String
+  nameAr    String?
+  priceFils Int
+  complexity Float  @default(0) // adds to complexity multiplier
+  active    Boolean @default(true)
+}
+
+model CakeMaker {
+  id        String  @id @default(cuid())
+  name      String
+  whatsapp  String  // E.164
+  email     String?
+  userId    String? @unique
+  user      User?   @relation(fields: [userId], references: [id])
+  active    Boolean @default(true)
+  routing   Json?   // {emirates:[], occasions:[], minKg, maxKg}
+  enquiries CakeEnquiry[]
+}
+
+model CakeEnquiry {
+  id            String   @id @default(cuid())
+  reference     String   @unique // CK-24-0001
+  publicToken   String   @unique
+  status        String   @default("enquiry_sent")
+  customerName  String
+  email         String
+  phone         String
+  customerType  String   @default("personal")
+  companyName   String?
+  needsInvoice  Boolean  @default(false)
+  description   String?
+  occasion      String?
+  flavourSlug   String?
+  customFlavour String?
+  fillingSlug   String?
+  finishSlug    String?
+  sizeSlug      String?
+  tiers         Int      @default(1)
+  shape         String?
+  colours       String[]
+  theme         String?
+  messageOnCake String?
+  addons        String[]
+  dietary       String[]
+  allergenNotes String?
+  fulfilment    String   @default("delivery") // delivery | pickup
+  emirate       String?
+  area          String?
+  date          DateTime?
+  slotLabel     String?
+  budget        String?
+  estimateMinFils Int?
+  estimateMaxFils Int?
+  designSummary String?
+  flags         String[]
+  consentShare  Boolean  @default(false)
+  makerId       String?
+  maker         CakeMaker? @relation(fields: [makerId], references: [id])
+  finalPriceFils Int?
+  paymentLink   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  images        CakeEnquiryImage[]
+  notes         EnquiryNote[]
+}
+
+model CakeEnquiryImage {
+  id         String   @id @default(cuid())
+  enquiryId  String
+  enquiry    CakeEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  storageKey String
+  url        String
+  createdAt  DateTime @default(now())
+}
+
+model HamperEnquiry {
+  id            String   @id @default(cuid())
+  reference     String   @unique
+  publicToken   String   @unique
+  status        String   @default("enquiry_sent")
+  customerType  String   @default("personal")
+  customerName  String
+  email         String
+  phone         String
+  companyName   String?
+  occasion      String?
+  recipientType String?
+  quantity      Int      @default(1)
+  budgetPerHamperFils Int?
+  deliveryDate  DateTime?
+  cities        String[]
+  baseStyle     String?
+  contents      String[]
+  dietary       String[]
+  theme         String?
+  branding      String[]
+  message       String?
+  brief         String?
+  imageKeys     String[]
+  estimateMinFils Int?
+  estimateMaxFils Int?
+  quoteId       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model EnquiryNote {
+  id        String   @id @default(cuid())
+  enquiryId String
+  enquiry   CakeEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  author    String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model WhatsAppMessage {
+  id          String   @id @default(cuid())
+  to          String
+  kind        String   // "cake_enquiry" | "order_update" | "partner_order" | ...
+  refType     String?
+  refId       String?
+  body        String
+  mediaUrl    String?
+  provider    String   // "cloud_api" | "wa_me_fallback" | "log"
+  status      String   // queued | sent | delivered | read | failed
+  providerId  String?
+  error       String?
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ───────────────────────────── Engagement ─────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  orderId   String?
+  rating    Int
+  title     String?
+  body      String
+  authorName String
+  photos    String[]
+  verified  Boolean  @default(false)
+  status    String   @default("pending") // pending | approved | rejected
+  createdAt DateTime @default(now())
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  notifyBackInStock Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Reminder {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  date      DateTime
+  recurring Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Content & settings ─────────────────────────────
+
+model Setting {
+  key       String   @id // "contact", "business", "hours", "vat", "features"
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model ContentBlock {
+  id        String   @id @default(cuid())
+  key       String   @unique // "home.hero", "home.trust" ...
+  data      Json     // {en:{...}, ar:{...}}
+  isPlaceholder Boolean @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  title     String
+  titleAr   String?
+  subtitle  String?
+  subtitleAr String?
+  ctaLabel  String?
+  ctaLabelAr String?
+  ctaHref   String?
+  imageUrl  String?
+  startsAt  DateTime?
+  endsAt    DateTime?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+}
+
+model Faq {
+  id        String  @id @default(cuid())
+  group     String  // "procurement" | "delivery" | "general"
+  question  String
+  questionAr String?
+  answer    String
+  answerAr  String?
+  sortOrder Int     @default(0)
+  needsLegalReview Boolean @default(true)
+}
+
+model Policy {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  titleAr   String?
+  body      String   // markdown
+  bodyAr    String?
+  needsLegalReview Boolean @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  quote     String
+  quoteAr   String?
+  author    String
+  role      String?
+  company   String?
+  isPlaceholder Boolean @default(true)
+  approved  Boolean  @default(false)
+  sortOrder Int      @default(0)
+}
+
+model CaseStudy {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  summary   String
+  body      String
+  isPlaceholder Boolean @default(true)
+  approved  Boolean  @default(false)
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  kind      String   // "contact" | "callback" | "newsletter" | "consultation"
+  name      String?
+  email     String?
+  phone     String?
+  topic     String?
+  message   String?
+  preferredTime String?
+  timezone  String?
+  desk      String?  // corporate | personal
+  consent   Boolean  @default(false)
+  status    String   @default("new")
+  pageUrl   String?
+  createdAt DateTime @default(now())
+}
+
+model Promotion {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  description String
+  kind      String    // "percent" | "fixed"
+  value     Int
+  startsAt  DateTime
+  endsAt    DateTime
+  active    Boolean   @default(true)
+}
+
+// ───────────────────────────── Ops ─────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  actor     String   // email or "system"
+  action    String
+  entity    String
+  entityId  String?
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
+
+model ConversationLog {
+  id         String   @id @default(cuid())
+  sessionId  String
+  role       String
+  content    String
+  toolCalls  Json?
+  lowConfidence Boolean @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Experiment {
+  id        String   @id @default(cuid())
+  key       String   @unique // "hero_copy"
+  variants  Json     // [{key, weight, payload}]
+  active    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String
+  sessionId String?
+  userId    String?
+  props     Json?
+  path      String?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+}
+
+model Job {
+  id        String   @id @default(cuid())
+  type      String   // "email" | "whatsapp" | "partner_sync" | "image_process"
+  payload   Json
+  status    String   @default("queued") // queued | running | done | failed
+  attempts  Int      @default(0)
+  runAt     DateTime @default(now())
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, runAt])
+}
+
+model OutboxEmail {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  html      String
+  provider  String   // "resend" | "log"
+  status    String   // "sent" | "logged" | "failed"
+  error     String?
+  createdAt DateTime @default(now())
+}

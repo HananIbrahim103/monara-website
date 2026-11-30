@@ -1,0 +1,80 @@
+{
+  "name": "monarch-luxury-boutique",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monarch \u2014 Luxury Boutique. Corporate & personal gifting (hampers, flowers, cakes) across the UAE.",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "tsx scripts/dev.ts",
+    "dev:next": "next dev -p 3000",
+    "build": "prisma generate && next build",
+    "start": "next start -p 3000",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "db:local": "tsx scripts/local-db.ts",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
+    "partner:sync": "tsx scripts/partner-sync.ts",
+    "images:curate": "tsx scripts/curate-images.ts",
+    "jobs:work": "tsx scripts/worker.ts",
+    "brand:assets": "tsx scripts/brand-assets.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.65.0",
+    "@aws-sdk/client-s3": "^3.896.0",
+    "@prisma/client": "6.16.3",
+    "bcryptjs": "^3.0.2",
+    "clsx": "^2.1.1",
+    "framer-motion": "12.23.28",
+    "jose": "^6.1.0",
+    "next": "15.5.29",
+    "next-intl": "4.3.12",
+    "papaparse": "^5.5.3",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "sharp": "0.34.4",
+    "stripe": "18.5.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.1",
+    "@tailwindcss/postcss": "4.1.18",
+    "@types/node": "^22.18.6",
+    "@types/opentype.js": "^1.3.10",
+    "@types/papaparse": "^5.3.16",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "19.1.13",
+    "@types/react-dom": "19.1.9",
+    "embedded-postgres": "17.6.0-beta.15",
+    "opentype.js": "^1.3.4",
+    "prisma": "6.16.3",
+    "tailwindcss": "4.1.18",
+    "tsx": "^4.20.5",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  },
+  "allowScripts": {
+    "@prisma/client@6.16.3": true,
+    "prisma@6.16.3": true,
+    "sharp@0.34.4": true,
+    "@embedded-postgres/windows-x64@17.6.0-beta.15": true,
+    "@prisma/engines@6.16.3": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "motion-dom": "12.23.28",
+    "motion-utils": "12.23.28"
+  }
+}
