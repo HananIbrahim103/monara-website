@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+/** Image-curation calibration: npx tsx scripts/calibrate-images.ts <dir>[::dark] ... */
 import { analyze } from "../src/lib/images/analyze";
 
 const dirs = process.argv.slice(2);

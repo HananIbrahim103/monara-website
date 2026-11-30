@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     reference,
     customer: d.customerName + (d.companyName ? ` (${d.companyName})` : ""),
     contact: `${d.phone} · ${d.email}`,
-    requested: `${d.date}${d.slotLabel ? ` ${d.slotLabel}` : ""} · ${d.fulfilment === "pickup" ? "Pickup" : `${d.area ?? ""}, ${(d.emirate ?? "").replace(/_/g, " ").replace(/\w/g, (c) => c.toUpperCase())}`}`,
+    requested: `${d.date}${d.slotLabel ? ` ${d.slotLabel}` : ""} · ${d.fulfilment === "pickup" ? "Pickup" : `${d.area ?? ""}, ${(d.emirate ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`}`,
     rows: [
       ["Occasion", d.occasion ?? "—"],
       ["Flavour", flavourName],
