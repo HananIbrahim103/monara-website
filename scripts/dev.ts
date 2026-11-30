@@ -39,7 +39,12 @@ async function main() {
 
   console.log("[db] applying migrations…");
   run("npx", ["prisma", "migrate", "deploy"], env);
-  run("npx", ["prisma", "generate"], env);
+  try {
+    run("npx", ["prisma", "generate"], env);
+  } catch {
+    // On Windows the engine file is locked if another dev server is running; the existing client is fine.
+    console.warn("[db] prisma generate skipped (engine file in use — is another `npm run dev` already running?)");
+  }
 
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({ datasources: { db: { url: env.DATABASE_URL } } });
