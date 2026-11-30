@@ -475,6 +475,7 @@ model Order {
   id            String      @id @default(cuid())
   number        String      @unique // MN-240001
   publicToken   String      @unique // for guest tracking link
+  cartId        String?     // cart that produced the order (cleared on payment)
   userId        String?
   user          User?       @relation(fields: [userId], references: [id])
   companyId     String?

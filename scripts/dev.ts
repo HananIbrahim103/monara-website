@@ -39,6 +39,7 @@ async function main() {
 
   console.log("[db] applying migrations…");
   run("npx", ["prisma", "migrate", "deploy"], env);
+  run("npx", ["prisma", "generate"], env);
 
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({ datasources: { db: { url: env.DATABASE_URL } } });
