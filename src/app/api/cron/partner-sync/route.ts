@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { runPartnerSync } from "@/lib/partner/sync";
 
-export const maxDuration = 800;
+export const maxDuration = 300; // Vercel Hobby maximum (Pro allows up to 800)
 export const dynamic = "force-dynamic";
 
 /**
