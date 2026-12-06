@@ -49,16 +49,16 @@ function Field({ label, children, optional, opt }: { label: string; children: Re
 
 function Step({ n, title, done, summary, children, cur, setCur, editLabel }: { n: number; title: string; done: boolean; summary: ReactNode; children: ReactNode; cur: number; setCur: (n: number) => void; editLabel: string }) {
   return (
-    <section className="rounded-[22px] border border-cream-300 bg-[#fffdf8]" aria-labelledby={`step-${n}`}>
+    <section className="rounded-xl border border-cream-300 bg-[#fffdf8]" aria-labelledby={`step-${n}`}>
       <header className="flex items-center justify-between gap-4 p-5 sm:p-6">
         <h2 id={`step-${n}`} className="flex items-center gap-3 font-display text-2xl">
-          <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${done && cur !== n ? "bg-olive-700 text-logo-cream" : "border border-brass-500 text-plum-700"}`}>
+          <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${done && cur !== n ? "bg-olive-700 text-logo-cream" : "border border-brass-500 text-olive-800"}`}>
             {done && cur !== n ? <CheckIcon size={16} /> : n}
           </span>
           {title}
         </h2>
         {cur !== n && done && (
-          <button className="text-xs uppercase tracking-[0.16em] text-plum-700 underline underline-offset-4" onClick={() => setCur(n)}>
+          <button className="text-xs uppercase tracking-[0.16em] text-olive-800 underline underline-offset-4" onClick={() => setCur(n)}>
             {editLabel}
           </button>
         )}
@@ -218,7 +218,7 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
               const slots = (r.date && r.date !== e?.earliest?.date ? e?.slots : e?.earliest?.slots) ?? e?.slots ?? [];
               return (
                 <fieldset key={r.key} className="grid gap-4">
-                  <legend className="mb-2 flex w-full items-center justify-between font-display text-xl text-plum-700">
+                  <legend className="mb-2 flex w-full items-center justify-between font-display text-xl text-olive-800">
                     <span>
                       {recipients.length > 1 ? `${idx + 1}. ` : ""}
                       {t("recipientName")}
@@ -309,7 +309,7 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
             })}
 
             {recipients.length > 1 && (
-              <div className="rounded-2xl bg-cream-100 p-4">
+              <div className="rounded-xl bg-cream-100 p-4">
                 <p className="label">{tc("title")}</p>
                 <ul className="grid gap-2">
                   {cart.items.map((i) => (
@@ -329,7 +329,7 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
                 </ul>
               </div>
             )}
-            <button className="inline-flex items-center gap-2 self-start text-sm text-plum-700" onClick={() => setRecipients((rs) => [...rs, blank(`r${rs.length + 1}${Date.now() % 1000}`)])}>
+            <button className="inline-flex items-center gap-2 self-start text-sm text-olive-800" onClick={() => setRecipients((rs) => [...rs, blank(`r${rs.length + 1}${Date.now() % 1000}`)])}>
               <PlusIcon size={16} /> {locale === "ar" ? "أضف مستلمًا آخر" : "Send to another recipient"}
             </button>
           </div>
@@ -366,13 +366,13 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
           <fieldset className="grid gap-3">
             <legend className="label">{t("payment")}</legend>
             {methods.stripe && (
-              <label className={`flex items-center gap-3 rounded-xl border p-4 ${payment === "stripe" ? "border-plum-700" : "border-cream-300"}`}>
-                <input type="radio" name="pay" className="accent-plum-700" checked={payment === "stripe"} onChange={() => setPayment("stripe")} /> {t("payCard")}
+              <label className={`flex items-center gap-3 rounded-xl border p-4 ${payment === "stripe" ? "border-olive-800" : "border-cream-300"}`}>
+                <input type="radio" name="pay" className="accent-olive-800" checked={payment === "stripe"} onChange={() => setPayment("stripe")} /> {t("payCard")}
               </label>
             )}
             {methods.demo && (
-              <label className={`flex items-center gap-3 rounded-xl border p-4 ${payment === "demo" ? "border-plum-700" : "border-cream-300"}`}>
-                <input type="radio" name="pay" className="accent-plum-700" checked={payment === "demo"} onChange={() => setPayment("demo")} /> {t("payDemo")}
+              <label className={`flex items-center gap-3 rounded-xl border p-4 ${payment === "demo" ? "border-olive-800" : "border-cream-300"}`}>
+                <input type="radio" name="pay" className="accent-olive-800" checked={payment === "demo"} onChange={() => setPayment("demo")} /> {t("payDemo")}
               </label>
             )}
             <div className="flex items-center gap-3 rounded-xl border border-dashed border-cream-300 p-4 text-sm text-muted">
@@ -394,7 +394,7 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
             </Link>
           </p>
           {error && (
-            <p className="mt-4 rounded-xl bg-plum-100 p-3 text-sm text-plum-800" role="alert">
+            <p className="mt-4 rounded-xl bg-olive-100 p-3 text-sm text-olive-900" role="alert">
               {error}
             </p>
           )}
@@ -407,14 +407,14 @@ export function Checkout({ methods, vatRate }: { methods: { stripe: boolean; dem
         </Step>
       </div>
 
-      <aside className="h-fit rounded-[22px] border border-cream-300 bg-cream-100/60 p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
+      <aside className="h-fit rounded-xl border border-cream-300 bg-cream-100/60 p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
         <h2 className="font-display text-2xl">{t("summary")}</h2>
         <ul className="mt-5 grid gap-4">
           {cart.items.map((i) => (
             <li key={i.id} className="flex gap-3 text-sm">
               <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream-200">{i.image && <Image src={i.image} alt="" fill sizes="64px" className="object-cover" />}</div>
               <div className="flex-1">
-                <p className="font-display text-lg leading-tight text-plum-700">{i.name}</p>
+                <p className="font-display text-lg leading-tight text-olive-800">{i.name}</p>
                 <p className="text-muted">
                   {i.variantName ? `${i.variantName} · ` : ""}× {i.qty}
                 </p>

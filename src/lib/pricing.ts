@@ -28,7 +28,7 @@ export interface MarkupRule {
 }
 
 /**
- * Monarch retail price for a partner item.
+ * Monàra retail price for a partner item.
  * Precedence: product rule → first matching category rule → source default.
  */
 export function partnerRetailPrice(

@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { formatAED } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import { waLink } from "@/lib/contact";
+import { siteUrl, waLink } from "@/lib/contact";
 import { Container } from "@/components/ui/Section";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { CAKE_STATUSES, CAKE_STATUS_LABELS as LABELS } from "@/lib/enquiry-status";
@@ -33,17 +33,20 @@ export default async function CakeEnquiryConfirmation({ params }: { params: Prom
         <h1 className="mt-3 text-5xl leading-tight">{ar ? "وصل طلبك إلى صانع الكيك" : "Your enquiry is with our cake maker"}</h1>
         <p className="mt-5 leading-relaxed text-muted">
           {ar
-            ? `سيتواصل معك صانع الكيك ${s.features.enquiryResponseTimeAr} عبر واتساب لتأكيد التصميم والسعر النهائي والموعد. لا يتم تحصيل أي مبلغ قبل موافقتك.`
-            : `Our cake maker will message you ${s.features.enquiryResponseTime} on WhatsApp to confirm the design, final price and date. Nothing is charged until you approve.`}
+            ? "سيؤكّد صانع الكيك عبر واتساب خلال يومين إمكانية تنفيذ الكيك كما وصفته، مع التصميم والسعر النهائي والموعد. لا يتم تحصيل أي مبلغ قبل موافقتك."
+            : "Our baker will confirm on WhatsApp within 2 days whether your cake can be made as described, along with the final design, price and date. Nothing is charged until you approve."}
         </p>
         {e.estimateMinFils && (
-          <p className="mt-6 font-display text-3xl text-plum-700">
-            {formatAED(e.estimateMinFils, locale)} – {formatAED(e.estimateMaxFils!, locale)} <span className="text-sm text-muted">{ar ? "(تقديري)" : "(estimate)"}</span>
-          </p>
+          <div className="mt-6">
+            <p className="font-display text-3xl text-olive-800">
+              {ar ? "من" : "From"} {formatAED(e.estimateMinFils, locale)} <span className="text-sm text-muted">{ar ? "(السعر المبدئي)" : "(starting price)"}</span>
+            </p>
+            <p className="mt-1 text-xs text-muted">{ar ? "تُضاف رسوم التصميم وأي متطلبات إضافية والتوصيل، ويؤكّدها صانع الكيك." : "Design, any additional requirements and delivery are added on top and confirmed by our baker."}</p>
+          </div>
         )}
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={waLink(makerNumber, ar ? `مرحبًا، أرسلت طلب الكيك ${e.reference}.` : `Hello, I've just sent cake enquiry ${e.reference}.`)} target="_blank" rel="noopener" className="btn btn-primary">
-            <WhatsAppIcon size={18} /> {ar ? "تابع على واتساب" : "Continue on WhatsApp"}
+          <a href={waLink(makerNumber, `${ar ? `مرحبًا، أرسلت طلب الكيك ${e.reference}.` : `Hello Monàra cake studio, I've just sent cake enquiry ${e.reference}.`}${cardUrl ? `\n${cardUrl.startsWith("http") ? cardUrl : `${siteUrl()}${cardUrl}`}` : ""}`)} target="_blank" rel="noopener" className="btn btn-primary">
+            <WhatsAppIcon size={18} /> {ar ? "أرسل البطاقة إلى صانع الكيك" : "Send card to our baker on WhatsApp"}
           </a>
           <Link href="/custom-cake" className="btn btn-outline text-ink">
             {ar ? "تعديل الطلب" : "Edit enquiry"}
@@ -71,14 +74,14 @@ export default async function CakeEnquiryConfirmation({ params }: { params: Prom
           ))}
         </ol>
         {e.paymentLink && (
-          <a href={e.paymentLink} className="btn btn-plum mt-6">
+          <a href={e.paymentLink} className="btn btn-primary mt-6">
             {ar ? "ادفع العربون" : "Pay deposit"} {e.finalPriceFils ? `· ${formatAED(e.finalPriceFils, locale)}` : ""}
           </a>
         )}
       </div>
       {cardUrl && (
         <figure>
-          <div className="relative overflow-hidden rounded-2xl border border-cream-300 shadow-[0_30px_60px_-40px_rgba(74,22,38,.6)]">
+          <div className="relative overflow-hidden rounded-xl border border-cream-300 shadow-[0_30px_60px_-40px_rgba(85,99,64,.6)]">
             <Image src={cardUrl} alt={`Cake enquiry card ${e.reference}`} width={1080} height={1600} className="h-auto w-full" />
           </div>
           <figcaption className="mt-3 flex justify-between text-xs text-muted">

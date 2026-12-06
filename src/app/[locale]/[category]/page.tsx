@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getCategoryBySlug, pick } from "@/lib/catalog";
 import { Listing, type SP } from "@/components/listing/Listing";
+import { SHOP_CATEGORIES, bannerLinks } from "@/lib/shop-links";
 
-const TOP = ["cakes", "flowers", "hampers", "bundles"];
-const BAND: Record<string, "plum" | "olive"> = { cakes: "plum", flowers: "olive", hampers: "plum", bundles: "olive" };
+const TOP: readonly string[] = SHOP_CATEGORIES;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; category: string }> }): Promise<Metadata> {
   const { locale, category } = await params;
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     flowers: locale === "ar" ? "توصيل زهور فاخرة في دبي" : "Luxury Flowers Delivery Dubai",
     cakes: locale === "ar" ? "كيك مخصّص في دبي" : "Celebration & Custom Cakes Dubai",
     bundles: locale === "ar" ? "باقات كيك وزهور" : "Cake & Flower Gift Bundles UAE",
+    chocolates: locale === "ar" ? "شوكولاتة فاخرة في دبي" : "Luxury Chocolate Gifts Dubai",
   };
   return {
     title: titles[category] ?? name,
@@ -36,16 +37,11 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   return (
     <Listing
       locale={locale}
-      eyebrow={t("meta.tagline")}
       title={pick(cat, "name", locale)}
-      lead={pick(cat, "description", locale)}
       base={{ category }}
       searchParams={sp}
-      band={BAND[category]}
-      subnav={[
-        { href: `/${category}`, label: t("nav.shopAll", { name: pick(cat, "name", locale) }), active: true },
-        ...cat.children.map((c) => ({ href: c.isEnquiry ? "/custom-cake" : `/${category}/${c.slug}`, label: pick(c, "name", locale) })),
-      ]}
+      subnav={bannerLinks(category, t as never)}
+      facetCategories={cat.children.filter((c) => !c.isEnquiry).map((c) => ({ slug: c.slug, name: pick(c, "name", locale) }))}
       cta={category === "cakes" ? { href: "/custom-cake", label: t("category.customCta") } : category === "hampers" ? { href: "/custom-hamper", label: t("category.customHamperCta") } : undefined}
     />
   );

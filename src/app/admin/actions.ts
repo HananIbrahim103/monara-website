@@ -152,8 +152,8 @@ export async function setOrderStatus(id: string, fd: FormData) {
   if (status === "delivered") await db.delivery.updateMany({ where: { recipientId: { in: o.recipients.map((r) => r.id) } }, data: { status: "delivered", deliveredAt: new Date(), signatureName: String(fd.get("signatureName") || "") || null } });
   if (["dispatched", "delivered"].includes(status)) {
     const url = `${siteUrl()}${o.locale === "ar" ? "/ar" : ""}/order/${o.publicToken}`;
-    await sendEmail({ to: o.email, subject: `Order ${o.number}: ${status === "delivered" ? "delivered" : "on its way"}`, html: layout({ title: status === "delivered" ? "Delivered with care" : "Your gift is on its way", body: `<p>Order ${o.number} is ${status === "delivered" ? "delivered" : "out for delivery today"}.</p>`, cta: { label: "Track order", href: url } }) });
-    if (o.consentWhatsapp) await sendWhatsApp({ to: o.phone, kind: "order_update", refType: "Order", refId: o.id, body: `Monarch · Order ${o.number} is ${status === "delivered" ? "delivered" : "on its way"}. Track: ${url}` });
+    await sendEmail({ to: o.email, subject: `Order ${o.number}: ${status === "delivered" ? "delivered" : "on its way"}`, html: layout({ title: status === "delivered" ? "Delivered with care" : "Your gift is on its way", body: `<p>Order ${o.number} is ${status === "delivered" ? "delivered" : "out for delivery today"}.</p>`, cta: { label: "View order", href: url } }) });
+    if (o.consentWhatsapp) await sendWhatsApp({ to: o.phone, kind: "order_update", refType: "Order", refId: o.id, body: `Monàra · Order ${o.number} is ${status === "delivered" ? "delivered" : "on its way"}. Details: ${url}` });
   }
   await audit(u.email, "order_status", "Order", id, { status, note }, u.id);
   revalidatePath(`/admin/orders/${id}`);

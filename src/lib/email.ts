@@ -15,7 +15,7 @@ export interface Mail {
 
 export async function sendEmail(m: Mail) {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM ?? "Monarch <hello@monarch.example>";
+  const from = process.env.EMAIL_FROM ?? "Monara <hello@monara.example>";
   if (key) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -52,14 +52,14 @@ export function layout(opts: { title: string; preheader?: string; body: string; 
 <span style="display:none;max-height:0;overflow:hidden">${esc(opts.preheader ?? "")}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F2E8"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#FFFDF8;border:1px solid #E6DAC2;border-radius:18px;overflow:hidden">
-<tr><td style="background:#556340;padding:28px;text-align:center"><img src="${site}/brand/monarch-wordmark-cream.svg" alt="Monarch — Luxury Boutique" width="220" style="display:inline-block;max-width:220px;height:auto"></td></tr>
+<tr><td style="background:#4A1626;padding:28px;text-align:center"><img src="${site}/brand/monara-wordmark-cream.svg" alt="Monàra — Luxury Boutique" width="220" style="display:inline-block;max-width:220px;height:auto"></td></tr>
 <tr><td style="padding:36px 36px 8px;text-align:${dir === "rtl" ? "right" : "left"}">
-<h1 style="margin:0 0 16px;font-weight:500;font-size:28px;line-height:1.2;color:#4A1626">${esc(opts.title)}</h1>
+<h1 style="margin:0 0 16px;font-weight:500;font-size:28px;line-height:1.2;color:#556340">${esc(opts.title)}</h1>
 <div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#2B2220">${opts.body}</div>
-${opts.cta ? `<p style="margin:28px 0 8px"><a href="${esc(opts.cta.href)}" style="display:inline-block;background:#556340;color:#F1E7C6;text-decoration:none;padding:14px 28px;border-radius:999px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase">${esc(opts.cta.label)}</a></p>` : ""}
+${opts.cta ? `<p style="margin:28px 0 8px"><a href="${esc(opts.cta.href)}" style="display:inline-block;background:#4A1626;color:#F1E7C6;text-decoration:none;padding:14px 28px;border-radius:999px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase">${esc(opts.cta.label)}</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:24px 36px 32px"><div style="height:1px;background:#C2A676;opacity:.6"></div>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#5F5450;margin:16px 0 0">Monarch — Luxury Boutique · UAE<br><a href="${site}" style="color:#4A1626">${site.replace(/^https?:\/\//, "")}</a></p></td></tr>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#5F5450;margin:16px 0 0">Monàra — Luxury Boutique · UAE<br><a href="${site}" style="color:#556340">${site.replace(/^https?:\/\//, "")}</a></p></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

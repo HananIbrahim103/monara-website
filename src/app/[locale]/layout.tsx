@@ -5,16 +5,18 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { fontVars } from "@/lib/fonts";
 import { getSettings } from "@/lib/settings";
-import { getNavTaxonomy, pick } from "@/lib/catalog";
+import { getNavMedia, getNavTaxonomy, pick } from "@/lib/catalog";
 import { siteUrl } from "@/lib/contact";
 import { SiteProvider } from "@/components/site/SiteProvider";
 import { Header, type NavData } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { QuickContact } from "@/components/site/Contact";
 import { ConsentBanner } from "@/components/site/Consent";
+import { NavigationProgress } from "@/components/site/NavigationProgress";
+import { Suspense } from "react";
 import "../globals.css";
 
-export const viewport: Viewport = { themeColor: "#556340", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#4A1626", width: "device-width", initialScale: 1 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -24,9 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     metadataBase: new URL(base),
     title: { default: t("title"), template: `%s · ${t("brand")}` },
     description: t("description"),
-    applicationName: "Monarch",
+    applicationName: "Monàra",
     alternates: { canonical: locale === "en" ? "/" : "/ar", languages: { en: "/", ar: "/ar", "x-default": "/" } },
-    openGraph: { type: "website", siteName: "Monarch — Luxury Boutique", locale: locale === "ar" ? "ar_AE" : "en_AE", images: [{ url: "/brand/og-default.png", width: 1200, height: 630 }] },
+    openGraph: { type: "website", siteName: "Monàra — Luxury Boutique", locale: locale === "ar" ? "ar_AE" : "en_AE", images: [{ url: "/brand/og-default.png", width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image" },
     icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/brand/favicon-32.png", sizes: "32x32" }], apple: "/apple-icon.png" },
   };
@@ -40,19 +42,20 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  const [settings, tax] = await Promise.all([getSettings(), getNavTaxonomy()]);
+  const [settings, tax, media] = await Promise.all([getSettings(), getNavTaxonomy(), getNavMedia(locale)]);
   const nav: NavData = {
     cats: tax.cats.map((c) => ({ slug: c.slug, name: pick(c, "name", locale), children: c.children.map((ch) => ({ slug: ch.slug, name: pick(ch, "name", locale), isEnquiry: ch.isEnquiry })) })),
     collections: tax.collections.map((c) => ({ slug: c.slug, name: pick(c, "name", locale) })),
-    occasions: tax.occasions.map((o) => ({ slug: o.slug, name: pick(o, "name", locale), corporate: o.corporate })),
+    occasions: tax.occasions.map((o) => ({ slug: o.slug, name: pick(o, "name", locale), corporate: o.corporate, image: media.occasions[o.slug] ?? null })),
+    panels: media.panels,
   };
 
   const orgLd = {
     "@context": "https://schema.org",
     "@type": ["Organization", "LocalBusiness"],
-    name: "Monarch — Luxury Boutique",
+    name: "Monàra — Luxury Boutique",
     url: siteUrl(),
-    logo: `${siteUrl()}/brand/monarch-logo-olive.png`,
+    logo: `${siteUrl()}/brand/monara-logo-olive.png`,
     image: `${siteUrl()}/brand/og-default.png`,
     areaServed: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"].map((n) => ({ "@type": "City", name: n })),
     address: { "@type": "PostalAddress", addressCountry: "AE", addressLocality: "Dubai" },
@@ -64,8 +67,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <body className="min-h-screen">
         <NextIntlClientProvider>
           <SiteProvider
-            config={{ contact: settings.contact, hours: settings.hours, conciergeName: settings.features.conciergeName, demoMode: settings.features.demoMode, siteUrl: siteUrl() }}
+            config={{ contact: settings.contact, hours: settings.hours, demoMode: settings.features.demoMode, siteUrl: siteUrl() }}
           >
+            <Suspense>
+              <NavigationProgress />
+            </Suspense>
             <Header nav={nav} />
             <main id="main">{children}</main>
             <Footer />

@@ -5,6 +5,7 @@
 import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { cakeSpec, type CakeSpec } from "./cake-addons";
 
 export type Locale = "en" | "ar";
 
@@ -27,7 +28,7 @@ const approvedImages = {
 };
 
 const cardInclude = {
-  images: { ...approvedImages, take: 2 },
+  images: { ...approvedImages, take: 6 },
   variants: { orderBy: { sortOrder: "asc" as const }, select: { priceFils: true } },
 } satisfies Prisma.ProductInclude;
 
@@ -47,7 +48,10 @@ export interface ProductCardData {
   leadTimeHours: number;
   source: string;
   image: { url: string; alt: string; isPlaceholder: boolean; attribution: string | null } | null;
+  /** Square renditions, main picture first. */
+  images: string[];
   hoverImage: string | null;
+  cake: CakeSpec | null;
   isSample: boolean;
 }
 
@@ -69,7 +73,9 @@ export function toCard(p: CardProduct, locale: string): ProductCardData {
     leadTimeHours: p.leadTimeHours,
     source: p.source,
     image: img?.url4x5 ? { url: img.url4x5, alt: (locale === "ar" && img.altAr) || img.alt || p.name, isPlaceholder: img.isPlaceholder, attribution: img.attribution } : null,
-    hoverImage: p.images[1]?.url4x5 ?? null,
+    images: p.images.map((x) => x.url1x1 ?? x.url4x5!).filter(Boolean),
+    hoverImage: p.images[1] ? (p.images[1].url1x1 ?? p.images[1].url4x5) : null,
+    cake: cakeSpec(p.personalisation),
     isSample: p.isSample,
   };
 }
@@ -78,6 +84,10 @@ export interface ListFilters {
   category?: string; // includes descendants
   collection?: string;
   occasion?: string;
+  categories?: string[]; // any of these sub-categories (sidebar filter)
+  occasions?: string[]; // any of these occasions (sidebar filter)
+  minFils?: number; // price slider
+  maxFils?: number;
   budget?: string;
   audience?: "corporate" | "personal";
   dietary?: string;
@@ -95,7 +105,7 @@ export const getCategoryBySlug = cache(async (slug: string) =>
 
 export const getNavTaxonomy = cache(async () => {
   const [cats, collections, occasions] = await Promise.all([
-    db.category.findMany({ where: { parentId: null }, include: { children: { orderBy: { sortOrder: "asc" } } }, orderBy: { sortOrder: "asc" } }),
+    db.category.findMany({ where: { parentId: null }, include: { children: { where: { OR: [{ isEnquiry: true }, { products: { some: { product: { status: "active" } } } }] }, orderBy: { sortOrder: "asc" } } }, orderBy: { sortOrder: "asc" } }),
     db.collection.findMany({ orderBy: { sortOrder: "asc" } }),
     db.occasion.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
@@ -112,6 +122,9 @@ export async function listProducts(f: ListFilters, locale: string) {
   }
   if (f.collection) and.push({ collections: { some: { collection: { slug: f.collection } } } });
   if (f.occasion) and.push({ occasions: { some: { occasion: { slug: f.occasion } } } });
+  if (f.categories?.length) and.push({ categories: { some: { category: { slug: { in: f.categories } } } } });
+  if (f.occasions?.length) and.push({ occasions: { some: { occasion: { slug: { in: f.occasions } } } } });
+  if (f.minFils != null || f.maxFils != null) and.push({ priceFils: { ...(f.minFils != null ? { gte: f.minFils } : {}), ...(f.maxFils != null ? { lte: f.maxFils } : {}) } });
   if (f.budget && BUDGETS[f.budget]) {
     const b = BUDGETS[f.budget];
     and.push({ priceFils: { ...(b.min != null ? { gte: b.min } : {}), ...(b.max != null ? { lt: b.max } : {}) } });
@@ -134,6 +147,33 @@ export async function listProducts(f: ListFilters, locale: string) {
 
   const rows = await db.product.findMany({ where: { AND: and }, include: cardInclude, orderBy, take: f.limit ?? 60 });
   return rows.map((p) => toCard(p, locale));
+}
+
+/**
+ * Sidebar facets for a listing page: how many products sit in each sub-category and occasion,
+ * and the price range — computed over the page's base scope (ignoring the visitor's own filters).
+ */
+export async function listFacets(base: Pick<ListFilters, "category" | "occasion" | "types">) {
+  const and: Prisma.ProductWhereInput[] = [{ status: "active" }, { images: { some: { status: "approved" } } }];
+  if (base.category) {
+    const cat = await db.category.findUnique({ where: { slug: base.category }, include: { children: true } });
+    if (!cat) return { categories: {}, occasions: {}, minFils: 0, maxFils: 0 };
+    and.push({ categories: { some: { categoryId: { in: [cat.id, ...cat.children.map((c) => c.id)] } } } });
+  }
+  if (base.occasion) and.push({ occasions: { some: { occasion: { slug: base.occasion } } } });
+  if (base.types?.length) and.push({ type: { in: base.types as never } });
+  const rows = await db.product.findMany({
+    where: { AND: and },
+    select: { priceFils: true, categories: { select: { category: { select: { slug: true } } } }, occasions: { select: { occasion: { select: { slug: true } } } } },
+  });
+  const categories: Record<string, number> = {};
+  const occasions: Record<string, number> = {};
+  for (const r of rows) {
+    for (const c of r.categories) categories[c.category.slug] = (categories[c.category.slug] ?? 0) + 1;
+    for (const o of r.occasions) occasions[o.occasion.slug] = (occasions[o.occasion.slug] ?? 0) + 1;
+  }
+  const prices = rows.map((r) => r.priceFils);
+  return { categories, occasions, minFils: prices.length ? Math.min(...prices) : 0, maxFils: prices.length ? Math.max(...prices) : 0 };
 }
 
 export async function searchProducts(q: string, locale: string, limit = 48) {
@@ -203,3 +243,55 @@ export async function activeBanner() {
     orderBy: { startsAt: "desc" },
   });
 }
+
+export interface NavProduct {
+  slug: string;
+  name: string;
+  image: string;
+  priceFils: number;
+  fromPrice: boolean;
+}
+
+/**
+ * Product photography for the header mega-menus:
+ *  - `panels`: three products per menu (cakes, flowers, hampers, bundles, corporate)
+ *  - `occasions`: one product image per occasion (distinct where possible)
+ */
+export const getNavMedia = cache(async (locale: string) => {
+  const three = (f: ListFilters) => listProducts({ ...f, limit: 3 }, locale);
+  const [cakes, flowers, hampers, bundles, chocolates, corporate] = await Promise.all([
+    three({ category: "cakes", sort: "featured" }),
+    three({ category: "flowers", sort: "featured" }),
+    three({ category: "hampers", sort: "featured" }),
+    three({ category: "bundles", types: ["bundle"], sort: "featured" }),
+    three({ category: "chocolates", sort: "featured" }),
+    three({ audience: "corporate", types: ["hamper"], collection: "client-appreciation" }),
+  ]);
+  const slim = (cards: ProductCardData[]): NavProduct[] =>
+    cards.filter((c) => c.image).map((c) => ({ slug: c.slug, name: c.name, image: c.image!.url, priceFils: c.priceFils, fromPrice: c.fromPrice }));
+
+  const rows = await db.product.findMany({
+    where: { status: "active", images: { some: { status: "approved", url4x5: { not: null } } }, occasions: { some: {} } },
+    select: { occasions: { select: { occasion: { select: { slug: true } } } }, images: { ...approvedImages, take: 1, select: { url1x1: true, url4x5: true } } },
+    orderBy: [{ bestSeller: "desc" }, { featured: "desc" }, { sortOrder: "asc" }],
+  });
+  const occasions: Record<string, string> = {};
+  const used = new Set<string>();
+  const bySlug = new Map<string, string[]>();
+  for (const r of rows) {
+    const url = r.images[0]?.url1x1 ?? r.images[0]?.url4x5;
+    if (!url) continue;
+    for (const o of r.occasions) bySlug.set(o.occasion.slug, [...(bySlug.get(o.occasion.slug) ?? []), url]);
+  }
+  // Fewest options first, so scarce occasions get first pick of distinct images
+  for (const [slug, urls] of [...bySlug.entries()].sort((a, b) => a[1].length - b[1].length)) {
+    const url = urls.find((u) => !used.has(u)) ?? urls[0];
+    occasions[slug] = url;
+    used.add(url);
+  }
+
+  return {
+    panels: { cakes: slim(cakes), flowers: slim(flowers), hampers: slim(hampers), bundles: slim(bundles), chocolates: slim(chocolates), corporate: slim(corporate) },
+    occasions,
+  };
+});

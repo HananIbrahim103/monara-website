@@ -1,7 +1,7 @@
 /**
  * Automated product-image curation.
  *
- * Scores a candidate image 0–100 against Monarch's rubric using deterministic image
+ * Scores a candidate image 0–100 against Monàra's rubric using deterministic image
  * analysis (sharp). An optional vision-model pass (./vision.ts) can refine the verdict
  * for things pixels alone can't judge reliably (hands/people, logos, watermarks).
  *
@@ -198,7 +198,7 @@ export async function measure(input: Buffer): Promise<ImageMetrics> {
 }
 
 export interface ScoreOptions {
-  /** Prefer light/neutral backgrounds (partner catalogue). Monarch's own dark editorial shots set this false. */
+  /** Prefer light/neutral backgrounds (partner catalogue). Monàra's own dark editorial shots set this false. */
   preferLightBackground?: boolean;
   minShortSide?: number;
 }

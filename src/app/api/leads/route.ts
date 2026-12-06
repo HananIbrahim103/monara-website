@@ -5,7 +5,7 @@ import { guard, zodError } from "@/lib/http";
 import { notifyStaff } from "@/lib/notify";
 
 const schema = z.object({
-  kind: z.enum(["contact", "callback", "newsletter", "consultation"]),
+  kind: z.enum(["contact", "callback", "newsletter", "consultation", "bouquet"]),
   name: z.string().trim().max(120).optional(),
   email: z.string().trim().email().max(200).optional().or(z.literal("")),
   phone: z.string().trim().max(40).optional(),

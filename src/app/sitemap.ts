@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { p: "/corporate/quote", pr: 0.8 },
     { p: "/custom-cake", pr: 0.8 },
     { p: "/custom-hamper", pr: 0.8 },
+    { p: "/build-a-bouquet", pr: 0.8 },
     { p: "/contact" },
     { p: "/about" },
     { p: "/faq" },

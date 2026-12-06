@@ -4,7 +4,10 @@ import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { guard, jsonError, zodError } from "@/lib/http";
-import { computeCakeEstimate, designSummary, enquiryEstimateLabel, renderEnquiryCard, routeCakeMaker } from "@/lib/cake";
+import { computeCakeEstimate, designSummary, renderEnquiryCard, routeCakeMaker } from "@/lib/cake";
+import { addonGroup } from "@/lib/cake-addons";
+import { cakeSvg } from "@/lib/cake-visual";
+import { formatAED } from "@/lib/money";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { esc, layout, rowsTable, sendEmail } from "@/lib/email";
 import { notifyStaff } from "@/lib/notify";
@@ -24,11 +27,12 @@ const schema = z.object({
   sizeSlug: z.string().max(30),
   tiers: z.number().int().min(1).max(5),
   shape: z.string().max(40).optional(),
-  colours: z.array(z.string().max(30)).max(6).default([]),
+  colours: z.array(z.string().max(40)).max(20).default([]),
   theme: z.string().trim().max(200).optional(),
   messageOnCake: z.string().trim().max(60).optional(),
-  addons: z.array(z.string().max(60)).max(12).default([]),
-  dietary: z.array(z.string().max(40)).max(6).default([]),
+  addons: z.array(z.string().max(60)).max(30).default([]),
+  topperText: z.string().trim().max(40).optional(),
+  dietary: z.array(z.string().max(40)).max(10).default([]),
   allergenNotes: z.string().trim().max(500).optional(),
   fulfilment: z.enum(["delivery", "pickup"]),
   emirate: z.string().max(30).optional(),
@@ -54,9 +58,12 @@ export async function POST(req: NextRequest) {
 
   const est = await computeCakeEstimate(d);
   if (est.tooEarly) return jsonError(422, "date_too_early", { earliest: est.earliest });
+  const startLabel = `From ${formatAED(est.startFils)}`;
+  const isExtra = (a: { slug: string }) => ["toppers", "candles", "fruits"].includes(addonGroup(a.slug) ?? "");
+  const toppers = est.addons.filter(isExtra).map((a) => a.name);
+  const decor = est.addons.filter((a) => !isExtra(a)).map((a) => a.name);
   const flags = [
     d.customFlavour || !d.flavourSlug ? "Custom flavour" : "",
-    est.rush ? "Rush order" : "",
     d.allergenNotes || d.dietary.length ? "Allergen note" : "",
     d.customerType === "company" ? "Corporate" : "",
   ].filter(Boolean);
@@ -71,7 +78,7 @@ export async function POST(req: NextRequest) {
     colours: d.colours,
     theme: d.theme,
     message: d.messageOnCake,
-    addons: est.addons.map((a) => a.name),
+    addons: [...est.addons.map((a) => a.name), ...(d.topperText ? [`topper text “${d.topperText}”`] : [])],
     dietary: d.dietary,
     imageUrls: d.images.map((i) => i.url),
   });
@@ -92,10 +99,14 @@ export async function POST(req: NextRequest) {
       ["Size", `${est.size.label}${d.tiers > 1 ? ` · ${d.tiers} tiers` : ""} · serves ${est.size.servings}`],
       ["Shape · colours", `${d.shape ?? "Round"} · ${d.colours.join(", ") || "—"}`],
       ["Message", d.messageOnCake || "—"],
-      ["Add-ons", est.addons.map((a) => a.name).join(", ") || "—"],
+      ["Décor", decor.join(", ") || "—"],
+      ["Topper/candle/fruit", [...toppers, d.topperText ? `“${d.topperText}”` : ""].filter(Boolean).join(", ") || "—"],
       ["Dietary", [...d.dietary, d.allergenNotes].filter(Boolean).join(" · ") || "—"],
     ],
-    estimate: enquiryEstimateLabel(est.minFils, est.maxFils),
+    estimate: startLabel,
+    estimateHeading: "STARTING PRICE (BEFORE DESIGN CHARGES)",
+    footer: "Starting price only — design and extra requirements are confirmed by our baker on WhatsApp within 2 days.",
+    visualSvg: cakeSvg({ tiers: d.tiers, shape: d.shape, colours: d.colours, finishSlug: d.finishSlug, flavourSlug: d.flavourSlug, addons: d.addons, message: d.messageOnCake, topperText: d.topperText }, { background: "#F7F2E8" }),
     summary,
     flags,
     imageFiles: process.env.STORAGE_DRIVER === "s3" ? [] : d.images.map((i) => path.join(process.cwd(), "public/media", i.key)),
@@ -121,7 +132,7 @@ export async function POST(req: NextRequest) {
       tiers: d.tiers,
       shape: d.shape,
       colours: d.colours,
-      theme: d.theme,
+      theme: [d.theme, d.topperText ? `Topper text: ${d.topperText}` : ""].filter(Boolean).join(" · ") || undefined,
       messageOnCake: d.messageOnCake,
       addons: d.addons,
       dietary: d.dietary,
@@ -132,8 +143,8 @@ export async function POST(req: NextRequest) {
       date: new Date(`${d.date}T00:00:00Z`),
       slotLabel: d.slotLabel,
       budget: d.budget,
-      estimateMinFils: est.minFils,
-      estimateMaxFils: est.maxFils,
+      estimateMinFils: est.startFils,
+      estimateMaxFils: est.startFils,
       designSummary: summary,
       flags,
       consentShare: true,
@@ -147,7 +158,7 @@ export async function POST(req: NextRequest) {
   // → Cake maker's WhatsApp (card image + summary + chat-with-customer link)
   const absCard = card.url.startsWith("http") ? card.url : `${siteUrl()}${card.url}`;
   const custDigits = d.phone.replace(/[^\d]/g, "");
-  const waBody = `🎂 New cake enquiry ${reference}\n${d.customerName}${d.companyName ? ` (${d.companyName})` : ""}\n${est.size.label} · ${flavourName} · ${d.date}\nEstimate ${enquiryEstimateLabel(est.minFils, est.maxFils)} (to confirm)\n${flags.length ? `Flags: ${flags.join(", ")}\n` : ""}\n${summary.slice(0, 600)}\n\nChat with customer: ${waLink(custDigits, `Hello ${d.customerName}, this is Monarch's cake studio about your enquiry ${reference}.`)}`;
+  const waBody = `🎂 New cake enquiry ${reference}\n${d.customerName}${d.companyName ? ` (${d.companyName})` : ""}\n${est.size.label} · ${flavourName} · ${d.date}\nStarting price ${startLabel} (design charges to confirm)\n${flags.length ? `Flags: ${flags.join(", ")}\n` : ""}\n${summary.slice(0, 600)}\n\nChat with customer: ${waLink(custDigits, `Hello ${d.customerName}, this is Monàra's cake studio about your enquiry ${reference}.`)}`;
   const wa = maker ? await sendWhatsApp({ to: maker.whatsapp, kind: "cake_enquiry", refType: "CakeEnquiry", refId: enquiry.id, body: waBody, mediaUrl: absCard, mediaType: "image" }) : null;
 
   const s = await getSettings();
@@ -158,12 +169,12 @@ export async function POST(req: NextRequest) {
     subject: `Your cake enquiry ${reference}`,
     html: layout({
       title: "We've received your cake enquiry",
-      body: `<p>Dear ${esc(d.customerName)}, thank you. Our cake maker will be in touch ${esc(s.features.enquiryResponseTime)} to confirm the design, final price and date. Nothing is charged until you approve.</p>${cardHtml}`,
+      body: `<p>Dear ${esc(d.customerName)}, thank you. Our baker will confirm on WhatsApp within 2 days whether your cake can be made as described, along with the final design, price and date. Your starting price is ${esc(startLabel)}; design and any additional requirements are added on top. Nothing is charged until you approve.</p>${cardHtml}`,
       cta: { label: "View your enquiry", href: confirmUrl },
     }),
   });
   await notifyStaff(`Cake enquiry ${reference} — ${d.customerName}`, [
-    ["Estimate", enquiryEstimateLabel(est.minFils, est.maxFils)],
+    ["Starting price", startLabel],
     ["Date", d.date],
     ["Maker", maker?.name ?? "unassigned"],
     ["WhatsApp to maker", wa?.ok ? "sent" : "NOT sent (API unavailable) — card emailed; please forward"],
@@ -175,6 +186,25 @@ export async function POST(req: NextRequest) {
     reference,
     token: enquiry.publicToken,
     whatsappDelivered: Boolean(wa?.ok),
-    makerChat: maker ? waLink(maker.whatsapp, `Hello, I've just sent cake enquiry ${reference} on the Monarch website.`) : null,
+    makerChat: waLink(
+      maker?.whatsapp ?? s.contact.whatsapp,
+      [
+        `Hello Monàra cake studio, I've just sent custom cake enquiry ${reference}.`,
+        ``,
+        `Occasion: ${d.occasion ?? "—"}`,
+        `Cake: ${est.size.label}${d.tiers > 1 ? `, ${d.tiers} tiers` : ""}, ${d.shape ?? "Round"} · ${flavourName}`,
+        `Colours: ${d.colours.join(", ") || "—"}`,
+        decor.length ? `Décor: ${decor.join(", ")}` : "",
+        toppers.length || d.topperText ? `Toppers, candles & fruit: ${[...toppers, d.topperText ? `“${d.topperText}”` : ""].filter(Boolean).join(", ")}` : "",
+        d.messageOnCake ? `Writing: “${d.messageOnCake}”` : "",
+        d.dietary.length || d.allergenNotes ? `Dietary: ${[...d.dietary, d.allergenNotes].filter(Boolean).join(", ")}` : "",
+        `${d.fulfilment === "pickup" ? "Pickup from studio" : `Delivery to ${d.area ?? ""}, ${(d.emirate ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`} · ${d.date}${d.slotLabel ? ` ${d.slotLabel}` : ""}`,
+        `Starting price: ${startLabel}`,
+        ``,
+        `Enquiry card: ${absCard}`,
+      ]
+        .filter((l, k, arr) => l !== "" || arr[k - 1] !== "")
+        .join("\n"),
+    ),
   });
 }

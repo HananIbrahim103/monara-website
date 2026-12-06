@@ -1,8 +1,8 @@
 /**
- * Generates Monarch brand assets as true vector outlines (no font dependency at render time).
+ * Generates Monàra brand assets as true vector outlines (no font dependency at render time).
  *
  * ⚠ RECREATION: no source logo file was supplied in /assets/brand, so the wordmark is
- * recreated from the brief: an elegant high-contrast display serif "MONARCH" (Cormorant
+ * recreated from the brief: an elegant high-contrast display serif "MONÀRA" (Cormorant
  * Garamond SemiBold, OFL) over small spaced sans "LUXURY BOUTIQUE" (Jost, OFL), cream on
  * olive. Replace with the original vector when available (see docs/BRAND.md).
  *
@@ -43,18 +43,19 @@ function textPath(f: opentype.Font, text: string, size: number, tracking: number
 
 function wordmark(fill: string, opts: { sub?: boolean; subFill?: string } = {}) {
   const size = 120;
-  const main = textPath(serif, "MONARCH", size, 0.06);
+  const main = textPath(serif, "MONÀRA", size, 0.06);
   const subSize = 21;
   const sub = textPath(sans, "LUXURY BOUTIQUE", subSize, 0.42);
   const W = Math.ceil(Math.max(main.width, sub.width)) + 8;
-  const capH = (serif.tables.os2?.sCapHeight ?? 650) * (size / serif.unitsPerEm);
-  const mainY = capH + 4;
+  // Leave room above the capitals for the grave accent on À
+  const top = -serif.getPath("MONÀRA", 0, 0, size).getBoundingBox().y1;
+  const mainY = Math.ceil(top) + 4;
   const subY = mainY + 54;
   const H = opts.sub === false ? Math.ceil(mainY + 6) : Math.ceil(subY + 6);
-  const m = textPath(serif, "MONARCH", size, 0.06, (W - main.width) / 2, mainY);
+  const m = textPath(serif, "MONÀRA", size, 0.06, (W - main.width) / 2, mainY);
   const s = textPath(sans, "LUXURY BOUTIQUE", subSize, 0.42, (W - sub.width) / 2 + 0.21 * subSize, subY);
   const subEl = opts.sub === false ? "" : `<path d="${s.d}" fill="${opts.subFill ?? fill}"/>`;
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Monarch — Luxury Boutique"><path d="${m.d}" fill="${fill}"/>${subEl}</svg>`, W, H, mainD: m.d, subD: s.d };
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Monàra — Luxury Boutique"><path d="${m.d}" fill="${fill}"/>${subEl}</svg>`, W, H, mainD: m.d, subD: s.d };
 }
 
 function monogram(bg: string, fg: string, radius = 96) {
@@ -71,9 +72,9 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
 
   const variants = {
-    "monarch-wordmark-cream.svg": wordmark(COLORS.cream),
-    "monarch-wordmark-plum.svg": wordmark(COLORS.plum, { subFill: COLORS.plum }),
-    "monarch-wordmark-olive.svg": wordmark(COLORS.olive),
+    "monara-wordmark-cream.svg": wordmark(COLORS.cream),
+    "monara-wordmark-plum.svg": wordmark(COLORS.plum, { subFill: COLORS.plum }),
+    "monara-wordmark-olive.svg": wordmark(COLORS.olive),
   };
   for (const [f, v] of Object.entries(variants)) fs.writeFileSync(path.join(out, f), v.svg);
 
@@ -90,12 +91,12 @@ async function main() {
   const LW = lock.W + pad * 2,
     LH = lock.H + pad * 2;
   const lockup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LW} ${LH}" width="${LW}" height="${LH}"><rect width="100%" height="100%" fill="${COLORS.olive}"/><g transform="translate(${pad} ${pad})">${lock.svg.replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g></svg>`;
-  fs.writeFileSync(path.join(out, "monarch-logo-olive.svg"), lockup);
-  await sharp(Buffer.from(lockup)).resize({ width: 1200 }).png().toFile(path.join(out, "monarch-logo-olive.png"));
+  fs.writeFileSync(path.join(out, "monara-logo-olive.svg"), lockup);
+  await sharp(Buffer.from(lockup)).resize({ width: 1200 }).png().toFile(path.join(out, "monara-logo-olive.png"));
 
   // Icons
   const icon = monogram(COLORS.olive, COLORS.cream);
-  fs.writeFileSync(path.join(out, "monarch-monogram.svg"), icon);
+  fs.writeFileSync(path.join(out, "monara-monogram.svg"), icon);
   fs.writeFileSync(path.join(root, "src/app/icon.svg"), icon);
   await sharp(Buffer.from(monogram(COLORS.olive, COLORS.cream, 0))).resize(180).png().toFile(path.join(root, "src/app/apple-icon.png"));
   await sharp(Buffer.from(icon)).resize(32).png().toFile(path.join(out, "favicon-32.png"));

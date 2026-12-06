@@ -49,7 +49,7 @@ ${[...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([r, n]) =
 ## Products awaiting an image
 ${awaiting.map((p) => `- ${p.name} — ${p.images.length} candidate image(s); review in Admin → Image review`).join("\n") || "- none"}
 
-## Monarch-supplied photography (your hampers)
+## Monàra-supplied photography (your hampers)
 ${monarchImgs
   .filter((i) => i.source === "monarch_upload")
   .map((i) => `- \`${(i.sourceUrl ?? "").split("/").pop()}\` → **${i.status}** (${i.product.name}${i.product.status !== "active" ? ", product hidden until an image is approved" : ""})${/MONÀRA|overlay|Cropped/i.test(i.reason ?? "") ? ` — ${i.reason}` : ""}`)

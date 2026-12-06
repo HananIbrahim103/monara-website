@@ -19,7 +19,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     <Container className="py-14 sm:py-20">
       <form action="" className="mx-auto flex max-w-2xl items-center gap-3 border-b border-brass-500/50 pb-3" role="search">
         <SearchIcon className="text-muted" />
-        <input name="q" defaultValue={q} className="w-full bg-transparent font-display text-3xl text-plum-700 outline-none placeholder:text-muted/60" placeholder={t("placeholder")} aria-label={t("placeholder")} />
+        <input name="q" defaultValue={q} className="w-full bg-transparent font-display text-3xl text-olive-800 outline-none placeholder:text-muted/60" placeholder={t("placeholder")} aria-label={t("placeholder")} />
       </form>
       {q && (
         <p className="mt-10 text-center text-sm text-muted" role="status">

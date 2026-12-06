@@ -1,18 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocale } from "next-intl";
-import { estimateHamper } from "@/lib/pricing";
 import { formatAED } from "@/lib/money";
-import { AskWhatsApp } from "../site/Contact";
 import { track } from "../site/SiteProvider";
 import { CheckIcon, PlusIcon } from "../ui/Icons";
 
-const STYLES = ["Keepsake box", "Wicker basket", "Acrylic box", "Wooden crate", "Tray arrangement"];
-const CONTENTS = ["Gourmet", "Sweets & chocolate", "Coffee & tea", "Wellness", "Flowers", "Cake", "Candles", "Dates", "Stationery", "Non-alcoholic sparkling"];
-const DIETARY = ["Halal", "Vegetarian", "Alcohol-free", "Nut-free"];
-const BRANDING = ["Logo ribbon", "Branded card", "Sleeve", "Custom box", "Sticker"];
+const STYLES = ["Leather box", "Acrylic box", "Kapa box", "Wicker basket", "Wooden crate", "Tray arrangement"];
+const CONTENTS = ["Sweets & chocolate", "Coffee & tea", "Flowers", "Cake", "Ornaments", "Stationery", "Drinkware", "Savoury snacks", "Pantry staples", "Dates", "Candles", "Wellness", "Non-alcoholic sparkling"];
+const DIETARY = ["Halal", "Vegetarian", "Nut-free", "Gluten-free"];
+const BRANDING = ["Branded wrapping", "Logo ribbon", "Branded card", "Sleeve", "Custom box", "Sticker"];
 const CITIES = ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"];
 
 export function HamperEnquiryForm() {
@@ -33,6 +31,7 @@ export function HamperEnquiryForm() {
     baseStyle: STYLES[0],
     contents: [] as string[],
     dietary: [] as string[],
+    allergens: "",
     theme: "",
     branding: [] as string[],
     message: "",
@@ -41,11 +40,10 @@ export function HamperEnquiryForm() {
     consent: false,
   });
   const [state, setState] = useState<"idle" | "sending" | "error">("idle");
-  const [done, setDone] = useState<{ reference: string; cardUrl: string; quoteReference: string | null } | null>(null);
+  const [done, setDone] = useState<{ reference: string; cardUrl: string; quoteReference: string | null; teamChat: string } | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const toggle = (k: "cities" | "contents" | "dietary" | "branding", v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
-  const est = useMemo(() => estimateHamper(f.budgetPerHamper * 100, f.quantity, f.branding.length), [f.budgetPerHamper, f.quantity, f.branding.length]);
-  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm transition ${on ? "border-plum-700 bg-plum-700 text-logo-cream" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
+  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm transition ${on ? "border-olive-800 bg-olive-800 text-logo-cream" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
 
   const upload = async (files: FileList | null) => {
     for (const file of Array.from(files ?? []).slice(0, 6 - f.images.length)) {
@@ -69,6 +67,8 @@ export function HamperEnquiryForm() {
     if (res.ok) {
       const d = await res.json();
       setDone(d);
+      // Open the chat with our gifting team, pre-filled with the enquiry
+      if (d.teamChat) window.open(d.teamChat, "_blank", "noopener");
       track("hamper_enquiry_submitted", { quantity: f.quantity });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else setState("error");
@@ -78,7 +78,7 @@ export function HamperEnquiryForm() {
     return (
       <div className="grid gap-10 lg:grid-cols-2">
         <div>
-          <p className="flex items-center gap-3 font-display text-4xl text-plum-700">
+          <p className="flex items-center gap-3 font-display text-4xl text-olive-800">
             <CheckIcon /> {done.reference}
           </p>
           <p className="mt-4 leading-relaxed text-muted">
@@ -86,10 +86,12 @@ export function HamperEnquiryForm() {
             {done.quoteReference && (ar ? ` تم فتح عرض سعر للشركات: ${done.quoteReference}.` : ` A corporate quote has been opened: ${done.quoteReference}.`)}
           </p>
           <div className="mt-6">
-            <AskWhatsApp label={ar ? "تابع على واتساب" : "Continue on WhatsApp"} className="btn btn-primary" />
+            <a href={done.teamChat} target="_blank" rel="noopener" className="btn btn-primary">
+              {ar ? "تابع على واتساب" : "Continue on WhatsApp"}
+            </a>
           </div>
         </div>
-        <Image src={done.cardUrl} alt="Hamper enquiry card" width={1080} height={1500} className="h-auto w-full rounded-2xl border border-cream-300" />
+        <Image src={done.cardUrl} alt="Hamper enquiry card" width={1080} height={1500} className="h-auto w-full rounded-xl border border-cream-300" />
       </div>
     );
 
@@ -117,10 +119,6 @@ export function HamperEnquiryForm() {
             <input className="field" type="number" min={1} value={f.quantity} onChange={(e) => set("quantity", Math.max(1, Number(e.target.value) || 1))} />
           </label>
           <label>
-            <span className="label">{ar ? "الميزانية لكل سلة (درهم)" : "Budget per hamper (AED)"}</span>
-            <input className="field" type="number" min={50} step={25} value={f.budgetPerHamper} onChange={(e) => set("budgetPerHamper", Math.max(50, Number(e.target.value) || 50))} />
-          </label>
-          <label>
             <span className="label">{ar ? "تاريخ التوصيل" : "Delivery date"}</span>
             <input className="field" type="date" value={f.deliveryDate} onChange={(e) => set("deliveryDate", e.target.value)} />
           </label>
@@ -138,8 +136,8 @@ export function HamperEnquiryForm() {
         {[
           { k: "baseStyle", label: ar ? "أسلوب السلة" : "Base style", opts: STYLES, single: true },
           { k: "contents", label: ar ? "المحتويات المفضّلة" : "Preferred contents", opts: CONTENTS },
-          { k: "dietary", label: ar ? "احتياجات غذائية" : "Dietary needs", opts: DIETARY },
           { k: "branding", label: ar ? "الهوية" : "Branding", opts: BRANDING },
+          { k: "dietary", label: ar ? "احتياجات غذائية" : "Dietary needs", opts: DIETARY },
         ].map((g) => (
           <div key={g.k}>
             <span className="label">{g.label}</span>
@@ -155,6 +153,10 @@ export function HamperEnquiryForm() {
             </div>
           </div>
         ))}
+        <label className="-mt-4 block">
+          <span className="label">{ar ? "حساسيات أخرى" : "Any other allergens"}</span>
+          <input className="field" value={f.allergens} onChange={(e) => set("allergens", e.target.value)} placeholder={ar ? "مثال: السمسم، الفراولة" : "e.g. sesame, strawberries, shellfish"} />
+        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <span className="label">{ar ? "الألوان / الثيم" : "Colour theme"}</span>
@@ -205,26 +207,25 @@ export function HamperEnquiryForm() {
         </div>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 accent-olive-700" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} />
-          {ar ? "أوافق على مشاركة طلبي مع فريق الهدايا عبر واتساب والبريد." : "I agree my enquiry and images are shared with Monarch's gifting team via WhatsApp and email."}
+          {ar ? "أوافق على مشاركة طلبي مع فريق الهدايا عبر واتساب والبريد." : "I agree my enquiry and images are shared with Monàra's gifting team via WhatsApp and email."}
         </label>
         {state === "error" && <p className="text-sm text-[#9b2c2c]">{ar ? "يرجى مراجعة البيانات." : "Please check your details and try again."}</p>}
-        <button className="btn btn-plum self-start" disabled={!f.consent || !f.customerName || !f.email || f.phone.length < 7 || state === "sending"} onClick={submit}>
+        <button className="btn btn-primary self-start" disabled={!f.consent || !f.customerName || !f.email || f.phone.length < 7 || state === "sending"} onClick={submit}>
           {state === "sending" ? "…" : ar ? "أرسل الطلب" : "Send hamper enquiry"}
         </button>
       </div>
-      <aside className="h-fit rounded-[22px] bg-cream-100 p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
-        <p className="eyebrow text-brass-600">{ar ? "تقدير مبدئي" : "Indicative estimate"}</p>
-        {est && (
-          <>
-            <p className="mt-3 font-display text-3xl text-plum-700">
-              {formatAED(est.unitMinFils, locale)} – {formatAED(est.unitMaxFils, locale)} <span className="text-sm">{ar ? "للسلة" : "each"}</span>
-            </p>
-            <p className="mt-2 text-sm text-muted">
-              {ar ? "الإجمالي" : "Total"}: {formatAED(est.totalMinFils, locale)} – {formatAED(est.totalMaxFils, locale)}
-            </p>
-          </>
+      <aside className="h-fit rounded-xl bg-cream-100 p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
+        <p className="eyebrow text-brass-600">{ar ? "ميزانيتك" : "Your budget"}</p>
+        <label className="mt-4 block">
+          <span className="label">{ar ? "الميزانية لكل سلة (درهم)" : "Budget per hamper (AED)"}</span>
+          <input className="field" type="number" min={50} step={25} value={f.budgetPerHamper} onChange={(e) => set("budgetPerHamper", Math.max(50, Number(e.target.value) || 50))} />
+        </label>
+        {f.quantity > 1 && (
+          <p className="mt-3 text-sm text-muted">
+            {ar ? "إجمالي الميزانية" : "Total budget"}: <span className="text-ink">{formatAED(f.budgetPerHamper * 100 * f.quantity, locale)}</span> ({f.quantity} × {formatAED(f.budgetPerHamper * 100, locale)})
+          </p>
         )}
-        <p className="mt-3 text-xs text-muted">{ar ? "تقدير فقط — يؤكّده فريقنا." : "Indicative only — confirmed by our team in your proposal."}</p>
+        <p className="mt-4 text-xs leading-relaxed text-muted">{ar ? "سنصمّم السلة ضمن ميزانيتك ونؤكّد التفاصيل والسعر في مقترحنا." : "We'll curate your hamper within this budget and confirm contents and price in our proposal."}</p>
       </aside>
     </div>
   );

@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     html: layout({
       title: "Thank you — we're on it",
       preheader: `Reference ${quote.reference}`,
-      body: `<p>Dear ${esc(d.contactName)},</p><p>Thank you for considering Monarch. Our corporate desk will reply ${esc(s.features.enquiryResponseTime)} with curated ideas, pricing and timelines.</p>${rowsTable(rows.slice(0, 10))}<p>Prefer to talk sooner? Reply to this email or message us on WhatsApp.</p>`,
+      body: `<p>Dear ${esc(d.contactName)},</p><p>Thank you for considering Monàra. Our corporate desk will reply ${esc(s.features.enquiryResponseTime)} with curated ideas, pricing and timelines.</p>${rowsTable(rows.slice(0, 10))}<p>Prefer to talk sooner? Reply to this email or message us on WhatsApp.</p>`,
     }),
   });
   return NextResponse.json({ ok: true, reference: quote.reference });

@@ -4,7 +4,7 @@
 - [ ] Legal name, **TRN**, registered address, bank details → Admin → Settings → business (set `isPlaceholder: false`)
 - [ ] Contact numbers, WhatsApp numbers (support + corporate), emails, studio address, hours → Settings → contact/hours
 - [ ] All **policies reviewed by a lawyer**; untick *needs legal review* (Admin → Content)
-- [ ] Real prices for every Monarch product; untick *sample price*; replace demo cake photography (currently CC-licensed placeholders with credits)
+- [ ] Real prices for every Monàra product; untick *sample price*; replace demo cake photography (currently CC-licensed placeholders with credits)
 - [ ] Delivery fees, free thresholds, cutoffs, capacity per emirate; untick *sample values*
 - [ ] Cake flavours/sizes/prices/add-ons and cake-maker WhatsApp number(s)
 - [ ] Confirm hamper contents & non-alcoholic status of sparkling drinks; halal status per product

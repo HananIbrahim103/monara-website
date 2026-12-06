@@ -38,7 +38,7 @@ export function QuoteForm({ product }: { product?: string }) {
 
   if (ref)
     return (
-      <div className="rounded-[22px] bg-olive-100 p-8 text-olive-900" role="status">
+      <div className="rounded-xl bg-olive-100 p-8 text-olive-900" role="status">
         <p className="flex items-center gap-3 font-display text-3xl">
           <CheckIcon /> {t("success", { ref })}
         </p>
@@ -113,8 +113,8 @@ export function QuoteForm({ product }: { product?: string }) {
         <legend className="label">{t("cities")}</legend>
         <div className="flex flex-wrap gap-2">
           {CITIES.map((c) => (
-            <label key={c} className="flex items-center gap-2 rounded-full border border-cream-300 px-3 py-2 text-sm has-[:checked]:border-plum-700 has-[:checked]:text-plum-700">
-              <input type="checkbox" name="cities" value={c} className="accent-plum-700" /> {c === "other" ? "Other" : te(c)}
+            <label key={c} className="flex items-center gap-2 rounded-full border border-cream-300 px-3 py-2 text-sm has-[:checked]:border-olive-800 has-[:checked]:text-olive-800">
+              <input type="checkbox" name="cities" value={c} className="accent-olive-800" /> {c === "other" ? "Other" : te(c)}
             </label>
           ))}
         </div>
@@ -123,8 +123,8 @@ export function QuoteForm({ product }: { product?: string }) {
         <legend className="label">{t("branding")}</legend>
         <div className="flex flex-wrap gap-2">
           {BRANDING.map((b) => (
-            <label key={b} className="flex items-center gap-2 rounded-full border border-cream-300 px-3 py-2 text-sm has-[:checked]:border-plum-700 has-[:checked]:text-plum-700">
-              <input type="checkbox" name="brandingNeeds" value={b} className="accent-plum-700" /> {b}
+            <label key={b} className="flex items-center gap-2 rounded-full border border-cream-300 px-3 py-2 text-sm has-[:checked]:border-olive-800 has-[:checked]:text-olive-800">
+              <input type="checkbox" name="brandingNeeds" value={b} className="accent-olive-800" /> {b}
             </label>
           ))}
         </div>

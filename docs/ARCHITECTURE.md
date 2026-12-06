@@ -1,4 +1,4 @@
-# Monarch — Architecture & technical decisions
+# Monàra — Architecture & technical decisions
 
 ## 1. Stack (and why)
 
@@ -59,7 +59,7 @@ Money is **integer fils** (AED × 100). Bilingual text uses `field` + `fieldAr`.
 - **Delivery** (`lib/delivery.ts`, unit-tested): Dubai-time calendar; same-day only before the *earliest* of zone cutoff and item cutoffs (partner cutoffs respected); lead times; prep buffer; blackout dates (global/per emirate); daily & slot capacity; server-side validation at checkout.
 - **Checkout**: guest only; multi-recipient (assign each line); totals recomputed server-side; order created `pending_payment` → payment provider → webhook/demo marks paid → confirmation email → partner items routed to June Flowers (email/WhatsApp) → cart cleared.
 - **Partner sync** (`lib/partner/*`): adapter → upsert → mapping → markup → change diffs → image curation (download, score, dedupe, renditions) → publish rule (≥1 approved image). Removals detected on full runs only. Production gated by `PARTNER_SYNC_ENABLED` **and** written permission.
-- **Image curation** (`lib/images/analyze.ts`): resolution, Laplacian sharpness, exposure/contrast, saturation & colour cast, border uniformity/brightness/saturation (clean neutral backgrounds), edge-band text/overlay heuristic, collage gutters, banner aspect ratios → score 0–100 → status. Optional Claude vision rubric (logos, watermarks, hands, clutter) merges in. Monarch's own editorial (dark) photography is scored without the light-background preference.
+- **Image curation** (`lib/images/analyze.ts`): resolution, Laplacian sharpness, exposure/contrast, saturation & colour cast, border uniformity/brightness/saturation (clean neutral backgrounds), edge-band text/overlay heuristic, collage gutters, banner aspect ratios → score 0–100 → status. Optional Claude vision rubric (logos, watermarks, hands, clutter) merges in. Monàra's own editorial (dark) photography is scored without the light-background preference.
 - **Custom cake**: multi-step form (saved locally) → live estimate API → submit → server re-validates lead time → design summary (Claude if configured, else structured template with "To confirm" flags) → branded PNG card → cake-maker routing → WhatsApp (card image + summary + chat-with-customer link) or logged fallback → emails → confirmation & status page. Staff confirm final price → Stripe payment link (deposit/full).
 
 ## 5. Security

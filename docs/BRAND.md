@@ -2,12 +2,12 @@
 
 ## Inputs received
 - `overall_aethetic_of_website.jpeg` (moodboard) — followed: velvet/embossed plum & olive, blurred florals, cream plinths, arches, fine brass lines.
-- Hamper photography (19 images, mostly a Christmas collection) — used for 13 Monarch hamper products and the seasonal banner.
+- Hamper photography (19 images, mostly a Christmas collection) — used for 13 Monàra hamper products and the seasonal banner.
 - **Not received:** the logo file and the colour-palette image referenced in the brief.
 
 ## Logo — recreated ⚠
-Because no logo file was supplied, the wordmark was **recreated** to the brief's description: "MONARCH" in a high-contrast display serif (Cormorant Garamond SemiBold, OFL) over spaced sans "LUXURY BOUTIQUE" (Jost, OFL), cream on olive. Glyphs are converted to vector outlines (`scripts/brand-assets.ts`), so they render identically everywhere.
-Outputs: `public/brand/monarch-wordmark-{cream,plum,olive}.svg`, `monarch-logo-olive.svg/png`, monogram favicon (`src/app/icon.svg`, `apple-icon.png`, 32/192/512 PNG), `og-default.png`.
+Because no logo file was supplied, the wordmark was **recreated** to the brief's description: "MONÀRA" in a high-contrast display serif (Cormorant Garamond SemiBold, OFL) over spaced sans "LUXURY BOUTIQUE" (Jost, OFL), cream on olive. Glyphs are converted to vector outlines (`scripts/brand-assets.ts`), so they render identically everywhere.
+Outputs: `public/brand/monara-wordmark-{cream,plum,olive}.svg`, `monara-logo-olive.svg/png`, monogram favicon (`src/app/icon.svg`, `apple-icon.png`, 32/192/512 PNG), `og-default.png`.
 **Action:** send the original logo (SVG/AI/PDF ideally). Replace the files above (or drop the SVG into `public/brand` and update `src/components/brand/Wordmark.tsx`).
 
 ## Colour tokens (`src/app/globals.css`)

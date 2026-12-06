@@ -63,7 +63,7 @@ export function ConsentBanner({ gaId }: { gaId?: string }) {
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-label={t("title")} className="reveal fixed bottom-24 start-3 z-[55] max-w-md rounded-2xl border border-cream-300 bg-[#fffdf8] p-5 shadow-2xl md:bottom-6 md:start-6">
+    <div role="dialog" aria-label={t("title")} className="reveal fixed bottom-24 start-3 z-[55] max-w-md rounded-xl border border-cream-300 bg-[#fffdf8] p-5 shadow-2xl md:bottom-6 md:start-6">
       <p className="font-display text-xl">{t("title")}</p>
       <p className="mt-2 text-sm leading-relaxed text-muted">{t("text")}</p>
       {custom && (

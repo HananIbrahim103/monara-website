@@ -2,8 +2,8 @@
  * Seed: realistic, CLEARLY-MARKED SAMPLE data for demonstration.
  *   npm run db:seed            (SEED_PARTNER_LIMIT=40 by default; 0 skips the partner import)
  *
- * - Monarch festive hampers from the supplied photography (assets/seed/hampers)
- * - Temporary demo mini-cakes with openly licensed photos (assets/seed/cakes, attribution kept)
+ * - Monàra festive hampers from the supplied photography (assets/seed/hampers)
+ * - Monàra cakes from the supplied product photography (assets/seed/cakes-monarch)
  * - First batch of June Flowers products via the partner sync + image curation pipeline
  * - Sample bundles, add-ons, delivery zones, cake pricing, policies (for legal review), FAQs
  */
@@ -12,14 +12,14 @@ import bcrypt from "bcryptjs";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { CAKES, CAKE_ADDONS, CAKE_FILLINGS, CAKE_FLAVOURS, CAKE_SIZES, CATEGORIES, COLLECTIONS, HAMPERS, HAMPER_IMAGE_NOTES, JUNE_MAPPING, OCCASIONS, SLOTS, ZONES } from "./seed-data";
+import { CHOCOLATES, CAKE_ADDONS, CAKE_FILLINGS, CAKE_FLAVOURS, CAKE_SIZES, CATEGORIES, COLLECTIONS, HAMPERS, HAMPER_IMAGE_NOTES, JUNE_MAPPING, LEGACY_DEMO_CAKE_SLUGS, OCCASIONS, SLOTS, ZONES } from "./seed-data";
+import { seedCatalogue } from "./seed-catalogue";
 import { FAQS, POLICIES, TESTIMONIALS } from "./seed-content";
 import { analyze, dHash } from "../src/lib/images/analyze";
 import { makeRenditions } from "../src/lib/images/process";
 import { DEFAULT_SETTINGS } from "../src/lib/settings";
 import { storage } from "../src/lib/storage";
 import { runPartnerSync, applyPublishRule } from "../src/lib/partner/sync";
-import { bundlePrice } from "../src/lib/pricing";
 import { writePartnerReport } from "../scripts/partner-report";
 import { WORDMARK } from "../src/components/brand/wordmark-paths";
 
@@ -28,7 +28,7 @@ const ROOT = process.cwd();
 const AED = (n: number) => Math.round(n * 100);
 
 async function main() {
-  console.log("🌿 Seeding Monarch sample data…");
+  console.log("🌿 Seeding Monàra sample data…");
 
   // ── Settings ──
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
@@ -81,7 +81,7 @@ async function main() {
   // ── Users ──
   const pw = process.env.SEED_ADMIN_PASSWORD ?? "MonarchAdmin!2026";
   const hash = await bcrypt.hash(pw, 11);
-  await db.user.upsert({ where: { email: "admin@monarch.local" }, update: {}, create: { email: "admin@monarch.local", name: "Monarch Admin", role: "admin", passwordHash: hash } });
+  await db.user.upsert({ where: { email: "admin@monarch.local" }, update: {}, create: { email: "admin@monarch.local", name: "Monàra Admin", role: "admin", passwordHash: hash } });
   await db.user.upsert({ where: { email: "staff@monarch.local" }, update: {}, create: { email: "staff@monarch.local", name: "Gifting Team", role: "staff", passwordHash: hash } });
   const makerUser = await db.user.upsert({
     where: { email: "cakes@monarch.local" },
@@ -99,7 +99,7 @@ async function main() {
   for (const [slug, name, nameAr, price, complexity] of CAKE_ADDONS)
     await db.cakeAddon.upsert({ where: { slug }, update: {}, create: { slug, name, nameAr, priceFils: price, complexity } });
   if (!(await db.cakeMaker.count())) {
-    await db.cakeMaker.create({ data: { name: "Cake Studio (sample)", whatsapp: "971500000000", email: "cakes@monarch.local", userId: makerUser.id, routing: { emirates: [] } } });
+    await db.cakeMaker.create({ data: { name: "Cake Studio", whatsapp: "971543639718", email: "cakes@monara.local", userId: makerUser.id, routing: { emirates: [] } } });
   }
 
   // ── Partner source: June Flowers ──
@@ -128,7 +128,7 @@ async function main() {
     });
   }
 
-  // ── Monarch hampers (supplied photography) ──
+  // ── Monàra hampers (supplied photography) ──
   for (const [i, h] of HAMPERS.entries()) {
     const exists = await db.product.findUnique({ where: { slug: h.slug } });
     if (exists) continue;
@@ -165,7 +165,7 @@ async function main() {
         newArrival: Boolean(h.newArrival),
         featured: Boolean(h.featured),
         sortOrder: i,
-        seoTitle: `${h.name} — Luxury Hamper Delivery UAE | Monarch`,
+        seoTitle: `${h.name} — Luxury Hamper Delivery UAE | Monàra`,
         seoDescription: h.short,
         categories: { create: h.categories.map((c) => ({ categoryId: catIds[c] })) },
         collections: { create: h.collections.map((c) => ({ collectionId: colIds[c] })) },
@@ -176,7 +176,7 @@ async function main() {
       let buf: Buffer = fs.readFileSync(path.join(ROOT, "assets/seed/hampers", file));
       const note = HAMPER_IMAGE_NOTES[file];
       if (note?.crop) buf = await sharp(buf).extract(note.crop).toBuffer();
-      const v = await analyze(buf, { preferLightBackground: false }); // Monarch's editorial dark styling is intentional
+      const v = await analyze(buf, { preferLightBackground: false }); // Monàra's editorial dark styling is intentional
       const status = note?.status ?? (v.flags.includes("too_small") ? "rejected" : "approved");
       const r = await makeRenditions(buf, `monarch/hampers/${h.slug}`, { metrics: v.metrics });
       await db.productImage.create({
@@ -184,7 +184,7 @@ async function main() {
           productId: product.id,
           status,
           score: v.score,
-          reason: note ? note.reason : `Monarch photography (staff upload). ${v.reasons.join("; ")}`,
+          reason: note ? note.reason : `Monàra photography (staff upload). ${v.reasons.join("; ")}`,
           metrics: v.metrics as never,
           phash: await dHash(buf),
           source: "monarch_upload",
@@ -202,18 +202,13 @@ async function main() {
   }
   console.log(" hampers ✓");
 
-  // ── Demo mini cakes (openly licensed placeholder photography) ──
-  const attribution = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/seed/cakes/attribution.json"), "utf8")) as Record<
-    string,
-    { title: string; creator: string; license: string; license_version: string; foreign_landing_url: string }
-  >;
-  for (const [i, c] of CAKES.entries()) {
+  // ── Monàra chocolates (supplied product photography) ──
+  for (const [i, c] of CHOCOLATES.entries()) {
     if (await db.product.findUnique({ where: { slug: c.slug } })) continue;
-    const a = attribution[c.image];
     const product = await db.product.create({
       data: {
         slug: c.slug,
-        type: "cake",
+        type: "chocolate",
         status: "draft",
         source: "monarch",
         audience: "both",
@@ -222,52 +217,54 @@ async function main() {
         nameAr: c.nameAr,
         shortDescription: c.short,
         shortDescriptionAr: c.shortAr,
-        description: `${c.short}\n\nMade to order by our cake studio. Your cake is baked fresh for your delivery date.`,
-        descriptionAr: `${c.shortAr}\n\nيُصنع حسب الطلب في استوديو الكيك لدينا ويُخبز طازجًا لموعد التوصيل.`,
+        description: `${c.short}
+
+${c.pieces}. Each piece is wrapped by hand in our UAE studio and arranged on the day of delivery. Wrapping colours can be matched to your occasion or company colours on request.`,
+        descriptionAr: `${c.shortAr}
+
+تُغلَّف كل قطعة يدويًا في استوديو الإمارات وتُنسَّق يوم التوصيل، ويمكن مطابقة ألوان التغليف مع مناسبتك أو ألوان شركتك عند الطلب.`,
+        whatsInside: [{ item: `Assorted filled chocolates (${c.pieces})` }, { item: "Gilded serving tray / keepsake box" }] as never,
         dietary: [],
         halal: "confirm",
-        allergens: "Contains gluten, dairy, eggs and nuts. Made in a kitchen that handles all major allergens. (Sample — confirm with the cake studio.)",
-        careInfo: "Keep refrigerated (2–5°C). Remove 20 minutes before serving. Best enjoyed within 48 hours.",
+        allergens: "Contains milk and soy; may contain nuts and gluten. (Sample — confirm with the chocolatier.)",
+        careInfo: "Store in a cool, dry place (16–20°C), away from direct sunlight. Best enjoyed within 3 weeks.",
         priceFils: AED(c.price),
         priceIsPlaceholder: true,
         availability: "made_to_order",
         leadTimeHours: 24,
         sameDayEligible: false,
         emiratesServed: ["dubai", "sharjah", "ajman", "abu_dhabi"],
-        personalisation: { card: true, recipientName: true, cakeMessage: true },
-        suitableFor: ["birthday", "thank_you"],
+        personalisation: { card: true, recipientName: true },
+        suitableFor: ["client_appreciation", "eid"],
         bestSeller: Boolean(c.bestSeller),
         newArrival: Boolean(c.newArrival),
         sortOrder: i,
         categories: { create: c.categories.map((s) => ({ categoryId: catIds[s] })) },
-        occasions: { create: c.occasions.map((o) => ({ occasionId: occIds[o] })) },
-        variants: c.variants
-          ? { create: c.variants.map((v, k) => ({ name: v.name, nameAr: v.nameAr, priceFils: AED(v.price), options: v.options, sortOrder: k })) }
-          : undefined,
+        occasions: { create: c.occasions.filter((o) => occIds[o]).map((o) => ({ occasionId: occIds[o] })) },
       },
     });
-    const buf = fs.readFileSync(path.join(ROOT, "assets/seed/cakes", `${c.image}.jpg`));
-    const v = await analyze(buf);
-    const r = await makeRenditions(buf, `demo/cakes/${c.slug}`, { metrics: v.metrics });
+    const buf = fs.readFileSync(path.join(ROOT, "assets/seed/chocolates", `${c.image}.jpg`));
+    const v = await analyze(buf, { preferLightBackground: false });
+    const r = await makeRenditions(buf, `monarch/chocolates/${c.slug}`, { metrics: v.metrics });
     await db.productImage.create({
       data: {
         productId: product.id,
         status: "approved",
-        score: v.score,
-        reason: `TEMPORARY DEMO IMAGE (openly licensed) — replace with Monarch photography. Automated: ${v.reasons.join("; ")}`,
+        score: Math.max(v.score, 80),
+        reason: `Monàra product photography (staff upload). ${v.reasons.join("; ")}`,
         metrics: v.metrics as never,
-        source: "demo_openverse",
-        sourceUrl: a.foreign_landing_url,
-        attribution: `“${a.title}” by ${a.creator}, CC ${a.license.toUpperCase()} ${a.license_version}`,
-        isPlaceholder: true,
+        phash: await dHash(buf),
+        source: "monarch_upload",
+        sourceUrl: `assets/seed/chocolates/${c.image}.jpg`,
         ...r,
-        alt: c.name,
+        alt: `${c.name} — ${c.short}`,
+        altAr: c.nameAr,
         isPrimary: true,
       },
     });
     await applyPublishRule(product.id);
   }
-  console.log("demo cakes ✓");
+  console.log("chocolates ✓");
 
   // ── Add-on: personalised card (generated artwork) ──
   let card = await db.product.findUnique({ where: { slug: "personalised-message-card" } });
@@ -281,8 +278,8 @@ async function main() {
         isSample: true,
         name: "Personalised Message Card",
         nameAr: "بطاقة رسالة مخصّصة",
-        shortDescription: "A letterpress-style card on heavyweight cream stock, with your message printed in Monarch's signature serif.",
-        shortDescriptionAr: "بطاقة على ورق كريمي فاخر برسالتك المطبوعة بخط مونارك المميّز.",
+        shortDescription: "A letterpress-style card on heavyweight cream stock, with your message printed in Monàra's signature serif.",
+        shortDescriptionAr: "بطاقة على ورق كريمي فاخر برسالتك المطبوعة بخط مونارا المميّز.",
         priceFils: AED(25),
         priceIsPlaceholder: true,
         availability: "in_stock",
@@ -303,13 +300,13 @@ async function main() {
     const buf = await sharp(Buffer.from(cardSvg)).jpeg({ quality: 92 }).toBuffer();
     const r = await makeRenditions(buf, "monarch/addons/card", { focus: "centre" });
     await db.productImage.create({
-      data: { productId: card.id, status: "approved", score: 90, reason: "Generated placeholder artwork — replace with product photography", source: "generated", isPlaceholder: true, ...r, alt: "Monarch message card", isPrimary: true },
+      data: { productId: card.id, status: "approved", score: 90, reason: "Generated placeholder artwork — replace with product photography", source: "generated", isPlaceholder: true, ...r, alt: "Monàra message card", isPrimary: true },
     });
     await applyPublishRule(card.id);
   }
 
   // ── Partner first batch ──
-  const limit = Number(process.env.SEED_PARTNER_LIMIT ?? 40);
+  const limit = Number(process.env.SEED_PARTNER_LIMIT ?? 0);
   if (limit > 0 && !(await db.product.count({ where: { partnerSourceId: june.id } }))) {
     console.log(`Importing first batch of ${limit} June Flowers products (polite, throttled)…`);
     try {
@@ -319,71 +316,8 @@ async function main() {
     }
   }
 
-  // ── Bundles (composed from catalogue) ──
-  const flower = await db.product.findFirst({
-    where: { source: "june_flowers", status: "active", categories: { some: { category: { slug: "bouquets" } } } },
-    include: { images: { where: { status: "approved", isPrimary: true } } },
-    orderBy: { priceFils: "asc" },
-  });
-  const flowerAlt = await db.product.findFirst({
-    where: { source: "june_flowers", status: "active", categories: { some: { category: { slug: "box-of-flowers" } } } },
-    include: { images: { where: { status: "approved", isPrimary: true } } },
-  });
-  const cakeA = await db.product.findUnique({ where: { slug: "hazelnut-glaze-mini-cake" }, include: { images: { where: { isPrimary: true } } } });
-  const cakeB = await db.product.findUnique({ where: { slug: "gianduja-celebration-mini" }, include: { images: { where: { isPrimary: true } } } });
-  const hamper = await db.product.findUnique({ where: { slug: "evergreen-velvet-box" }, include: { images: { where: { isPrimary: true } } } });
-  const f1 = flower ?? flowerAlt;
-  const f2 = flowerAlt ?? flower;
-  if (f1 && f2 && cakeA && cakeB && hamper) {
-    const bundles = [
-      { slug: "cake-and-blooms", name: "Cake & Blooms", nameAr: "كيك وزهور", parts: [cakeA, f1], cat: "cake-flowers", pct: 5, occ: ["birthday", "anniversary"] },
-      { slug: "celebration-trio", name: "Celebration Trio", nameAr: "ثلاثية الاحتفال", parts: [cakeB, f2, card], cat: "cake-flowers-card", pct: 8, occ: ["birthday", "congratulations"] },
-      { slug: "hamper-and-blooms", name: "Hamper & Blooms", nameAr: "سلة وزهور", parts: [hamper, f1], cat: "hamper-flowers", pct: 5, occ: ["thank-you", "corporate-events"] },
-    ];
-    for (const b of bundles) {
-      if (await db.product.findUnique({ where: { slug: b.slug } })) continue;
-      const price = bundlePrice(b.parts.map((p) => p.priceFils), b.pct);
-      const names = b.parts.map((p) => p.name).join(" + ");
-      const product = await db.product.create({
-        data: {
-          slug: b.slug,
-          type: "bundle",
-          status: "draft",
-          source: "monarch",
-          isSample: true,
-          name: b.name,
-          nameAr: b.nameAr,
-          shortDescription: `${names} — paired by our gifting team, delivered together.`,
-          shortDescriptionAr: `${b.parts.map((p) => p.nameAr ?? p.name).join(" + ")} — منسّقة من فريق الهدايا وتُسلَّم معًا.`,
-          whatsInside: b.parts.map((p) => ({ item: p.name })),
-          priceFils: price,
-          priceIsPlaceholder: true,
-          availability: "made_to_order",
-          leadTimeHours: 24,
-          sameDayEligible: false,
-          emiratesServed: ["dubai", "abu_dhabi", "sharjah", "ajman"],
-          personalisation: { card: true, recipientName: true },
-          dietary: [],
-          suitableFor: ["birthday", "thank_you"],
-          featured: true,
-          categories: { create: [{ categoryId: catIds.bundles }, { categoryId: catIds[b.cat] }] },
-          occasions: { create: b.occ.map((o) => ({ occasionId: occIds[o] })) },
-          bundle: { create: { discountPct: b.pct, items: { create: b.parts.map((p) => ({ productId: p.id, qty: 1 })) } } },
-        },
-      });
-      const comp = await composite(b.parts.map((p) => (p as unknown as { images?: { storageKey: string | null }[] }).images?.[0]?.storageKey).filter(Boolean) as string[]);
-      if (comp) {
-        const r = await makeRenditions(comp, `monarch/bundles/${b.slug}`, { focus: "centre" });
-        await db.productImage.create({
-          data: { productId: product.id, status: "approved", score: 85, reason: "Generated composite of bundle components (placeholder — replace with styled photography)", source: "generated", isPlaceholder: true, ...r, alt: b.name, isPrimary: true },
-        });
-      }
-      await applyPublishRule(product.id);
-    }
-    console.log("bundles ✓");
-  } else {
-    console.log("bundles skipped (need partner flowers + cakes)");
-  }
+  // ── Cakes & flowers (client photography) ──
+  await seedCatalogue(db);
 
   // ── Content ──
   for (const p of POLICIES) await db.policy.upsert({ where: { slug: p.slug }, update: {}, create: { ...p, needsLegalReview: true } });
@@ -423,30 +357,6 @@ async function main() {
 
   await writePartnerReport(db);
   console.log(`\n✅ Seed complete.\n   Admin: admin@monarch.local / ${pw}  (change immediately)\n`);
-}
-
-/** Simple editorial composite for bundle imagery: overlapping arched frames on cream. */
-async function composite(keys: string[]) {
-  const files = keys.map((k) => path.join(ROOT, "public/media", k)).filter((f) => fs.existsSync(f));
-  if (!files.length) return null;
-  const W = 1200,
-    H = 1500;
-  const n = Math.min(files.length, 3);
-  const w = n === 1 ? 900 : n === 2 ? 640 : 520;
-  const h = Math.round(w * 1.25);
-  const positions = n === 2 ? [[70, 150], [490, 560]] : n === 3 ? [[60, 110], [620, 320], [200, 760]] : [[150, 120]];
-  const arch = Buffer.from(`<svg width="${w}" height="${h}"><path d="M0 ${w / 2} A ${w / 2} ${w / 2} 0 0 1 ${w} ${w / 2} L ${w} ${h} L 0 ${h} Z" fill="#fff"/></svg>`);
-  const layers = await Promise.all(
-    files.slice(0, n).map(async (f, i) => ({
-      input: await sharp(f).resize(w, h, { fit: "cover" }).composite([{ input: arch, blend: "dest-in" }]).png().toBuffer(),
-      left: positions[i][0],
-      top: positions[i][1],
-    })),
-  );
-  return sharp({ create: { width: W, height: H, channels: 3, background: "#EFE6D3" } })
-    .composite(layers)
-    .jpeg({ quality: 90 })
-    .toBuffer();
 }
 
 main()

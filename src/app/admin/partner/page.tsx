@@ -143,7 +143,7 @@ export default async function PartnerPage({ searchParams }: { searchParams: Prom
 
       <section className="mt-8">
         <h2 className="mb-3 text-2xl">Category mapping</h2>
-        <Table head={["Partner category", "Monarch category", "Occasion tag", "Ignore", ""]}>
+        <Table head={["Partner category", "Monàra category", "Occasion tag", "Ignore", ""]}>
           {mappings.map((m) => (
             <tr key={m.id}>
               <td className="px-4 py-2">

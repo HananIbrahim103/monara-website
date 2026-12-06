@@ -6,15 +6,20 @@
 export const CATEGORIES = [
   { slug: "cakes", name: "Cakes", nameAr: "الكيك", type: "cake", sort: 2, description: "Celebration cakes, made to order by our cake studio.", descriptionAr: "كيك المناسبات، يُصنع حسب الطلب في استوديو الكيك لدينا." },
   { slug: "flowers", name: "Flowers", nameAr: "الزهور", type: "flowers", sort: 3, description: "Fresh, hand-tied flowers for every moment.", descriptionAr: "زهور طازجة منسّقة يدويًا لكل لحظة." },
-  { slug: "hampers", name: "Hampers", nameAr: "سلال الهدايا", type: "hamper", sort: 1, description: "Curated hamper collections for clients, teams and loved ones.", descriptionAr: "مجموعات سلال هدايا منتقاة للعملاء وفرق العمل والأحبة." },
-  { slug: "bundles", name: "Bundles", nameAr: "الباقات المجمّعة", type: "bundle", sort: 4, description: "Cake, flowers and a personalised card — thoughtfully paired.", descriptionAr: "كيك وزهور وبطاقة مخصّصة — منسّقة بعناية." },
+  { slug: "hampers", name: "Gift Hampers", nameAr: "سلال الهدايا", type: "hamper", sort: 1, description: "Curated hamper collections for clients, teams and loved ones.", descriptionAr: "مجموعات سلال هدايا منتقاة للعملاء وفرق العمل والأحبة." },
+  { slug: "bundles", name: "Gift Sets", nameAr: "أطقم الهدايا", type: "bundle", sort: 4, description: "Cake, flowers and a personalised card — thoughtfully paired.", descriptionAr: "كيك وزهور وبطاقة مخصّصة — منسّقة بعناية." },
+  { slug: "chocolates", name: "Chocolates", nameAr: "الشوكولاتة", type: "chocolate", sort: 5, description: "Hand-wrapped chocolates on gilded trays and in keepsake boxes.", descriptionAr: "شوكولاتة مغلّفة يدويًا على صوانٍ مذهّبة وفي علب تذكارية." },
   // Cakes
-  { slug: "signature-cakes", name: "Signature", nameAr: "توقيع مونارك", parent: "cakes", type: "cake" },
+  { slug: "signature-cakes", name: "Signature", nameAr: "توقيع مونارا", parent: "cakes", type: "cake" },
   { slug: "celebration-cakes", name: "Celebration", nameAr: "كيك الاحتفالات", parent: "cakes", type: "cake" },
   { slug: "mini-cakes", name: "Mini & Individual", nameAr: "كيك صغير وفردي", parent: "cakes", type: "cake" },
   { slug: "corporate-cakes", name: "Corporate (logo cakes)", nameAr: "كيك الشركات (بالشعار)", parent: "cakes", type: "cake" },
   { slug: "custom-cakes", name: "Custom cake enquiry", nameAr: "طلب كيك مخصّص", parent: "cakes", type: "cake", isEnquiry: true },
   { slug: "dietary-cakes", name: "Dietary", nameAr: "خيارات غذائية", parent: "cakes", type: "cake" },
+  { slug: "bento-cakes", name: "Bento cakes (½ kg)", nameAr: "كيك بينتو (½ كجم)", parent: "cakes", type: "cake" },
+  { slug: "one-kg-cakes", name: "1 kg cakes", nameAr: "كيك 1 كجم", parent: "cakes", type: "cake" },
+  { slug: "customisable-cakes", name: "Customisable", nameAr: "قابل للتخصيص", parent: "cakes", type: "cake" },
+  { slug: "set-design-cakes", name: "Not customisable", nameAr: "تصميم ثابت", parent: "cakes", type: "cake" },
   // Flowers
   { slug: "bouquets", name: "Bouquets", nameAr: "باقات الزهور", parent: "flowers", type: "flowers" },
   { slug: "box-of-flowers", name: "Box of Flowers", nameAr: "صندوق الزهور", parent: "flowers", type: "flowers" },
@@ -32,6 +37,11 @@ export const CATEGORIES = [
   { slug: "cake-flowers", name: "Cake + Flowers", nameAr: "كيك + زهور", parent: "bundles", type: "bundle" },
   { slug: "cake-flowers-card", name: "Cake + Flowers + Card", nameAr: "كيك + زهور + بطاقة", parent: "bundles", type: "bundle" },
   { slug: "hamper-flowers", name: "Hamper + Flowers", nameAr: "سلة + زهور", parent: "bundles", type: "bundle" },
+  { slug: "flowers-chocolates", name: "Flowers + Chocolates", nameAr: "زهور + شوكولاتة", parent: "bundles", type: "bundle" },
+  { slug: "flowers-fragrance", name: "Flowers + Home fragrance", nameAr: "زهور + معطّر منزلي", parent: "bundles", type: "bundle" },
+  // Chocolates
+  { slug: "chocolate-trays", name: "Trays & Baskets", nameAr: "صوانٍ وسلال", parent: "chocolates", type: "chocolate" },
+  { slug: "chocolate-boxes", name: "Boxed Chocolates", nameAr: "علب الشوكولاتة", parent: "chocolates", type: "chocolate" },
   { slug: "gift-addons", name: "Gift add-ons", nameAr: "إضافات الهدايا", parent: "bundles", type: "addon" },
 ] as const;
 
@@ -67,7 +77,7 @@ export const OCCASIONS = [
   ["corporate-events", "Corporate events", "فعاليات الشركات", true],
 ] as const;
 
-/** June Flowers category → Monarch category / occasion (editable in Admin → Partner sync → Mapping). */
+/** June Flowers category → Monàra category / occasion (editable in Admin → Partner sync → Mapping). */
 export const JUNE_MAPPING: Record<string, { category?: string; occasion?: string; ignore?: boolean }> = {
   flowers: { category: "flowers" },
   "hand-bouquet": { category: "bouquets" },
@@ -112,7 +122,7 @@ export const JUNE_MAPPING: Record<string, { category?: string; occasion?: string
   "diwali-gifts": { occasion: "diwali" },
   "christmas-collections": { occasion: "christmas" },
   "love-and-romance": { occasion: "valentines" },
-  // Not used for Monarch navigation
+  // Not used for Monàra navigation
   deals: { ignore: true },
   "june-deals": { ignore: true },
   "online-flower-delivery": { ignore: true },
@@ -168,7 +178,7 @@ interface HamperSeed {
 
 const XMAS = ["christmas", "new-year", "corporate-events"];
 
-/** Monarch's own festive hamper collection — from the supplied photography. */
+/** Monàra's own festive hamper collection — from the supplied photography. */
 export const HAMPERS: HamperSeed[] = [
   {
     slug: "golden-lux-hamper",
@@ -454,104 +464,22 @@ export const HAMPERS: HamperSeed[] = [
   },
 ];
 
-/** Monarch-branded crop instructions & manual review flags for supplied photos. */
+/** Monàra-branded crop instructions & manual review flags for supplied photos. */
 export const HAMPER_IMAGE_NOTES: Record<string, { crop?: { left: number; top: number; width: number; height: number }; status?: "needs_review"; reason: string }> = {
   "hamper1.jpeg": { crop: { left: 480, top: 0, width: 1120, height: 900 }, reason: "Cropped to remove the price/text overlay (bottom-left) — automated check had flagged a text overlay" },
   "hamper11.jpeg": { crop: { left: 0, top: 250, width: 843, height: 804 }, reason: "Cropped to remove a 'MONÀRA BOUTIQUE' logo overlay at the top" },
   "hamper7.jpeg": { status: "needs_review", reason: "Box lid shows 'MONÀRA BOUTIQUE' branding — cannot be cropped cleanly. Confirm this is your packaging or replace the photo." },
 };
 
-export interface CakeSeed {
-  slug: string;
-  name: string;
-  nameAr: string;
-  image: string; // key in assets/seed/cakes
-  price: number;
-  short: string;
-  shortAr: string;
-  categories: string[];
-  occasions: string[];
-  variants?: { name: string; nameAr: string; price: number; options: Record<string, string> }[];
-  bestSeller?: boolean;
-  newArrival?: boolean;
-}
 
-export const CAKES: CakeSeed[] = [
-  {
-    slug: "pistachio-raspberry-entremet",
-    name: "Pistachio & Raspberry Entremet",
-    nameAr: "أنتريميه الفستق والتوت",
-    image: "2767f8d3",
-    price: 45,
-    short: "An individual chocolate entremet with pistachio cream and raspberry.",
-    shortAr: "أنتريميه فردي بالشوكولاتة مع كريمة الفستق والتوت.",
-    categories: ["cakes", "mini-cakes", "signature-cakes"],
-    occasions: ["birthday", "thank-you", "corporate-events"],
-    variants: [
-      { name: "Single", nameAr: "قطعة واحدة", price: 45, options: { size: "single" } },
-      { name: "Box of 4", nameAr: "علبة من 4", price: 165, options: { size: "box_4" } },
-      { name: "Box of 12", nameAr: "علبة من 12", price: 470, options: { size: "box_12" } },
-    ],
-    bestSeller: true,
-  },
-  {
-    slug: "hazelnut-glaze-mini-cake",
-    name: "Hazelnut Mirror-Glaze Cake",
-    nameAr: "كيك البندق باللمعة المرآتية",
-    image: "a4f3c6c2",
-    price: 120,
-    short: "Dark chocolate mirror glaze with a stripe of roasted hazelnuts. Serves 4–6.",
-    shortAr: "لمعة شوكولاتة داكنة مع شريط من البندق المحمّص. يكفي 4–6 أشخاص.",
-    categories: ["cakes", "mini-cakes", "celebration-cakes"],
-    occasions: ["birthday", "anniversary", "congratulations"],
-    bestSeller: true,
-  },
-  {
-    slug: "polka-bow-mini-cake",
-    name: "Polka Bow Mini Cake",
-    nameAr: "كيك صغير بفيونكة منقّطة",
-    image: "c2f823f9",
-    price: 135,
-    short: "A petite fondant cake with hand-shaped sugar ribbon. Colours can be customised.",
-    shortAr: "كيك صغير بالفوندان مع شريط سكري مشكّل يدويًا. يمكن تخصيص الألوان.",
-    categories: ["cakes", "mini-cakes", "celebration-cakes"],
-    occasions: ["birthday", "new-baby", "congratulations"],
-    newArrival: true,
-  },
-  {
-    slug: "pistachio-calla-petits-gateaux",
-    name: "Pistachio Calla Petits Gâteaux",
-    nameAr: "حلويات الفستق الصغيرة بزهرة الكالا",
-    image: "77ed1f9d",
-    price: 140,
-    short: "A box of four pistachio petits gâteaux with sugar calla lilies.",
-    shortAr: "علبة من أربع قطع حلوى بالفستق مزيّنة بزهور كالا سكرية.",
-    categories: ["cakes", "mini-cakes"],
-    occasions: ["thank-you", "eid", "corporate-events"],
-  },
-  {
-    slug: "gianduja-celebration-mini",
-    name: "Gianduja Celebration Mini",
-    nameAr: "كيك جيانديوجا الاحتفالي الصغير",
-    image: "e22d284d",
-    price: 95,
-    short: "Gianduja mousse and hazelnut praline, finished with a personalised chocolate plaque.",
-    shortAr: "موس الجيانديوجا مع برالين البندق ولوح شوكولاتة مخصّص.",
-    categories: ["cakes", "mini-cakes", "celebration-cakes"],
-    occasions: ["birthday", "anniversary"],
-    newArrival: true,
-  },
-  {
-    slug: "vanilla-panna-cotta-entremet",
-    name: "Vanilla Panna Cotta Slice",
-    nameAr: "شريحة بانا كوتا بالفانيليا",
-    image: "3026da66",
-    price: 38,
-    short: "A light vanilla panna cotta slice with seasonal fruit — elegant for events.",
-    shortAr: "شريحة خفيفة من بانا كوتا الفانيليا مع فاكهة الموسم — أنيقة للفعاليات.",
-    categories: ["cakes", "mini-cakes"],
-    occasions: ["corporate-events", "thank-you"],
-  },
+/** Slugs of the temporary demo cakes from earlier builds — archived (not deleted) so old orders keep their history. */
+export const LEGACY_DEMO_CAKE_SLUGS = [
+  "pistachio-raspberry-entremet",
+  "hazelnut-glaze-mini-cake",
+  "polka-bow-mini-cake",
+  "pistachio-calla-petits-gateaux",
+  "gianduja-celebration-mini",
+  "vanilla-panna-cotta-entremet",
 ];
 
 export const CAKE_FLAVOURS = [
@@ -586,7 +514,105 @@ export const CAKE_ADDONS = [
   ["edible-logo", "Edible print / logo", "طباعة صالحة للأكل / شعار", 3500, 0.05],
   ["fresh-flowers", "Fresh flower décor", "زينة زهور طبيعية", 6000, 0.1],
   ["gold-leaf", "Gold leaf", "ورق ذهب صالح للأكل", 4500, 0.1],
-  ["topper", "Personalised topper", "توبر مخصّص", 2500, 0.05],
   ["sugar-flowers", "Hand-made sugar flowers", "زهور سكرية يدوية", 9000, 0.25],
   ["macaron-crown", "Macaron crown", "تاج ماكرون", 5500, 0.15],
+  // Toppers (catalogue pop-up) — SAMPLE prices
+  ["topper-happy-birthday", "Happy Birthday topper", "توبر عيد ميلاد سعيد", 3500, 0],
+  ["topper-happy-anniversary", "Happy Anniversary topper", "توبر ذكرى سنوية سعيدة", 3500, 0],
+  ["topper-mr-mrs", "Mr & Mrs topper", "توبر السيد والسيدة", 4500, 0],
+  ["topper-congratulations", "Congratulations topper", "توبر تهانينا", 3500, 0],
+  ["topper-oh-baby", "Oh Baby topper", "توبر مولود جديد", 3500, 0],
+  ["topper-eid-mubarak", "Eid Mubarak topper", "توبر عيد مبارك", 3500, 0],
+  ["topper-custom-name", "Custom name topper (acrylic)", "توبر باسم مخصّص", 6500, 0.05],
+  ["topper-number", "Gold number topper", "توبر رقم ذهبي", 3000, 0],
+  ["topper-floral-crown", "Floral crown topper", "توبر تاج زهور", 7500, 0.05],
+  ["topper-butterflies", "Gold butterflies (set of 6)", "فراشات ذهبية (6 قطع)", 4000, 0],
+  // Candles (catalogue pop-up) — SAMPLE prices
+  ["candle-classic", "Classic candles (pack of 12)", "شموع كلاسيكية (12 قطعة)", 1500, 0],
+  ["candle-tall-taper", "Tall taper candles (pack of 6)", "شموع طويلة (6 قطع)", 2500, 0],
+  ["candle-spiral-gold", "Gold spiral candles (pack of 12)", "شموع حلزونية ذهبية (12 قطعة)", 2000, 0],
+  ["candle-pearl", "Pearl candles (pack of 10)", "شموع لؤلؤية (10 قطع)", 2500, 0],
+  ["candle-number-gold", "Gold number candles (2 digits)", "شموع أرقام ذهبية (رقمان)", 2500, 0],
+  ["candle-sparkler", "Sparkler candles (pack of 4)", "شموع شرارة (4 قطع)", 3000, 0],
+  // Finishing touches for customisable 1 kg cakes — SAMPLE prices
+  ["flowers-roses", "Blush & ivory rose arrangement", "تنسيق ورود وردية وعاجية", 6500, 0],
+  ["flowers-babys-breath", "Baby's breath arrangement", "تنسيق جبسوفيلا", 4500, 0],
+  ["flowers-red-roses", "Red rose arrangement", "تنسيق ورود حمراء", 6500, 0],
+  ["choc-truffles", "Hazelnut truffle arrangement", "تنسيق ترافل البندق", 5500, 0],
+  ["choc-curls", "Chocolate curls & shards", "رقائق الشوكولاتة", 3500, 0],
+  ["choc-macarons", "Macarons & white chocolate", "ماكرون وشوكولاتة بيضاء", 5000, 0],
+  // Fruit (custom cakes) — SAMPLE prices
+  ["fruit-strawberries", "Fresh strawberries", "فراولة طازجة", 3500, 0.03],
+  ["fruit-berries", "Mixed berries", "توت مشكّل", 4500, 0.03],
+  ["fruit-figs-cherries", "Figs & cherries", "تين وكرز", 4500, 0.03],
 ] as const;
+
+export interface ChocolateSeed {
+  slug: string;
+  name: string;
+  nameAr: string;
+  image: string; // assets/seed/chocolates/<image>.jpg
+  price: number; // AED — SAMPLE
+  short: string;
+  shortAr: string;
+  pieces: string;
+  categories: string[];
+  occasions: string[];
+  bestSeller?: boolean;
+  newArrival?: boolean;
+}
+
+/** Monàra chocolates — from the supplied product photography (names and prices are SAMPLE). */
+export const CHOCOLATES: ChocolateSeed[] = [
+  {
+    slug: "emerald-gold-chocolate-basket",
+    name: "Emerald & Gold Chocolate Basket",
+    nameAr: "سلة شوكولاتة الزمرد والذهب",
+    image: "emerald-gold-basket",
+    price: 450,
+    short: "Tiers of emerald- and gold-wrapped chocolates on a gilded tray with a twisted handle.",
+    shortAr: "طبقات من الشوكولاتة المغلّفة بالأخضر الزمردي والذهبي على صينية مذهّبة بمقبض ملتوٍ.",
+    pieces: "approx. 70 pieces",
+    categories: ["chocolates", "chocolate-trays"],
+    occasions: ["eid", "national-day", "congratulations", "corporate-events"],
+    bestSeller: true,
+  },
+  {
+    slug: "copper-filigree-chocolate-basket",
+    name: "Copper Filigree Chocolate Basket",
+    nameAr: "سلة شوكولاتة النحاس المزخرف",
+    image: "copper-filigree-basket",
+    price: 420,
+    short: "Copper-foiled chocolates with a gold filigree pattern, set on a scalloped gold basket.",
+    shortAr: "شوكولاتة بورق نحاسي بنقوش ذهبية على سلة ذهبية متموّجة الحواف.",
+    pieces: "approx. 65 pieces",
+    categories: ["chocolates", "chocolate-trays"],
+    occasions: ["eid", "ramadan", "thank-you", "corporate-events"],
+  },
+  {
+    slug: "silver-gold-celebration-tray",
+    name: "Silver & Gold Celebration Tray",
+    nameAr: "صينية الاحتفال الفضية والذهبية",
+    image: "silver-gold-tray",
+    price: 650,
+    short: "A grand handled tray of silver- and gold-wrapped chocolates, finished with a satin bow and rose.",
+    shortAr: "صينية كبيرة بمقابض من الشوكولاتة المغلّفة بالفضي والذهبي، مزيّنة بفيونكة ساتان ووردة.",
+    pieces: "approx. 120 pieces",
+    categories: ["chocolates", "chocolate-trays"],
+    occasions: ["new-baby", "anniversary", "congratulations", "eid"],
+    newArrival: true,
+  },
+  {
+    slug: "festive-praline-collection",
+    name: "Festive Praline Collection",
+    nameAr: "مجموعة البرالين الاحتفالية",
+    image: "festive-pralines-box",
+    price: 285,
+    short: "Nine rows of hand-painted bonbons and pralines in a gold keepsake box.",
+    shortAr: "تسعة صفوف من البونبون والبرالين المرسوم يدويًا في علبة ذهبية تذكارية.",
+    pieces: "54 pieces",
+    categories: ["chocolates", "chocolate-boxes"],
+    occasions: ["christmas", "new-year", "thank-you", "birthday"],
+    bestSeller: true,
+  },
+];

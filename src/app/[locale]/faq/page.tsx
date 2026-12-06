@@ -26,7 +26,7 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
               .filter((f) => f.group === g)
               .map((f) => (
                 <details key={f.id} className="group py-5">
-                  <summary className="flex cursor-pointer list-none justify-between gap-4 font-display text-xl text-plum-700">
+                  <summary className="flex cursor-pointer list-none justify-between gap-4 font-display text-xl text-olive-800">
                     {pick(f, "question", locale)} <span className="text-brass-600 transition group-open:rotate-45">+</span>
                   </summary>
                   <p className="mt-3 leading-relaxed text-muted">{pick(f, "answer", locale)}</p>

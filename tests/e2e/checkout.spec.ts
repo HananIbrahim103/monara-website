@@ -4,7 +4,7 @@ test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => localStorage.setItem("monarch.consent", JSON.stringify({ essential: true, analytics: false, marketing: false })));
 });
 
-test("browse → product → basket → checkout (demo payment) → order tracking", async ({ page }) => {
+test("browse → product → basket → checkout (demo payment) → order confirmation", async ({ page }) => {
   await page.goto("/hampers");
   await expect(page.getByRole("heading", { level: 1, name: "Hampers" })).toBeVisible();
   await page.getByRole("link", { name: "Golden Lux Hamper" }).first().click();

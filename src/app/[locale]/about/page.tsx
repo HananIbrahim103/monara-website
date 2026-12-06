@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { Container } from "@/components/ui/Section";
 import { Ornament } from "@/components/brand/Wordmark";
 
-export const metadata = { title: "About Monarch" };
+export const metadata = { title: "About Monàra" };
 
 const COPY = {
   en: {
     eyebrow: "Our story",
     title: "A gifting concierge, not a gift shop.",
     p: [
-      "Monarch was created for the moments that matter in business and in life — the client you want to thank properly, the delegation you want to welcome well, the colleague whose milestone deserves more than an email.",
+      "Monàra was created for the moments that matter in business and in life — the client you want to thank properly, the delegation you want to welcome well, the colleague whose milestone deserves more than an email.",
       "From our UAE studio we curate hampers, arrange flowers with our florist partner and commission celebration cakes — finished by hand, branded with care and delivered on time across Dubai, Abu Dhabi, Sharjah and Ajman.",
       "We look after the details buyers worry about: artwork proofs before production, tax invoices for procurement, one-tap contact with a real person, and honest delivery promises based on real cutoffs.",
     ],
@@ -23,7 +23,7 @@ const COPY = {
     eyebrow: "قصتنا",
     title: "كونسيرج للهدايا، لا مجرد متجر.",
     p: [
-      "وُلدت مونارك للحظات المهمة في العمل والحياة — العميل الذي تريد شكره كما يليق، والوفد الذي تريد الترحيب به، والزميل الذي يستحق إنجازه أكثر من رسالة.",
+      "وُلدت مونارا للحظات المهمة في العمل والحياة — العميل الذي تريد شكره كما يليق، والوفد الذي تريد الترحيب به، والزميل الذي يستحق إنجازه أكثر من رسالة.",
       "من استوديونا في الإمارات ننتقي السلال، وننسّق الزهور مع شريكنا، ونصنع كيك الاحتفالات — بلمسات يدوية وهوية مدروسة وتوصيل في الموعد إلى دبي وأبوظبي والشارقة وعجمان.",
       "نهتم بالتفاصيل التي تقلق المشترين: نماذج التصميم قبل الإنتاج، والفواتير الضريبية، والتواصل الفوري مع شخص حقيقي، ووعود توصيل صادقة.",
     ],
@@ -54,7 +54,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         </Link>
       </div>
       {img?.url4x5 && (
-        <div className="relative aspect-[4/5] overflow-hidden rounded-t-full border border-brass-300/50">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-brass-300/50">
           <Image src={img.url4x5} alt="" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
         </div>
       )}

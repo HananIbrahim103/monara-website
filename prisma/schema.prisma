@@ -126,6 +126,7 @@ enum ProductType {
   hamper
   bundle
   addon
+  chocolate
 }
 
 enum ProductStatus {

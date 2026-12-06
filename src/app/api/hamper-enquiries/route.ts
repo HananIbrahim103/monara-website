@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { guard, zodError } from "@/lib/http";
 import { estimateHamper } from "@/lib/pricing";
-import { enquiryEstimateLabel, renderEnquiryCard } from "@/lib/cake";
+import { renderEnquiryCard } from "@/lib/cake";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { esc, layout, sendEmail } from "@/lib/email";
 import { notifyStaff } from "@/lib/notify";
@@ -29,6 +29,7 @@ const schema = z.object({
   baseStyle: z.string().max(60).optional(),
   contents: z.array(z.string().max(40)).max(12).default([]),
   dietary: z.array(z.string().max(40)).max(8).default([]),
+  allergens: z.string().trim().max(300).optional(),
   theme: z.string().trim().max(200).optional(),
   branding: z.array(z.string().max(40)).max(8).default([]),
   message: z.string().trim().max(300).optional(),
@@ -62,11 +63,12 @@ export async function POST(req: NextRequest) {
       ["Budget / hamper", d.budgetPerHamper ? formatAED(d.budgetPerHamper * 100) : "—"],
       ["Style", d.baseStyle ?? "—"],
       ["Contents", items],
-      ["Dietary", d.dietary.join(", ") || "—"],
+      ["Dietary", [...d.dietary, d.allergens ? `Allergens: ${d.allergens}` : ""].filter(Boolean).join(", ") || "—"],
       ["Branding", d.branding.join(", ") || "—"],
       ["Card message", d.message || "—"],
     ],
-    estimate: est ? `${enquiryEstimateLabel(est.unitMinFils, est.unitMaxFils)} each` : "To be quoted",
+    estimate: d.budgetPerHamper ? `${formatAED(d.budgetPerHamper * 100)} each` : "To be advised",
+    estimateHeading: "CUSTOMER BUDGET",
     summary,
     flags,
     imageFiles: process.env.STORAGE_DRIVER === "s3" ? [] : d.images.map((i) => path.join(process.cwd(), "public/media", i.key)),
@@ -88,7 +90,7 @@ export async function POST(req: NextRequest) {
             deliveryDate: d.deliveryDate ? new Date(`${d.deliveryDate}T00:00:00Z`) : null,
             cities: d.cities,
             brandingNeeds: d.branding,
-            dietaryNeeds: d.dietary.join(", "),
+            dietaryNeeds: [...d.dietary, d.allergens ? `Allergens: ${d.allergens}` : ""].filter(Boolean).join(", "),
             notes: `From custom hamper enquiry ${reference}\n${summary}`,
             source: "hamper_enquiry",
             totalFils: est?.totalMaxFils,
@@ -113,7 +115,7 @@ export async function POST(req: NextRequest) {
       cities: d.cities,
       baseStyle: d.baseStyle,
       contents: d.contents,
-      dietary: d.dietary,
+      dietary: d.allergens ? [...d.dietary, `Allergens: ${d.allergens}`] : d.dietary,
       theme: d.theme,
       branding: d.branding,
       message: d.message,
@@ -134,11 +136,15 @@ export async function POST(req: NextRequest) {
     refId: enquiry.id,
     mediaUrl: absCard,
     mediaType: "image",
-    body: `🎁 Hamper enquiry ${reference}${quote ? ` (quote ${quote.reference})` : ""}\n${d.customerName}${d.companyName ? ` · ${d.companyName}` : ""}\n${d.quantity} × ${d.budgetPerHamper ? `AED ${d.budgetPerHamper}` : "budget TBC"}\n${summary.slice(0, 500)}\nChat with customer: ${waLink(d.phone, `Hello ${d.customerName}, this is Monarch about your hamper enquiry ${reference}.`)}`,
+    body: `🎁 Hamper enquiry ${reference}${quote ? ` (quote ${quote.reference})` : ""}\n${d.customerName}${d.companyName ? ` · ${d.companyName}` : ""}\n${d.quantity} × ${d.budgetPerHamper ? `AED ${d.budgetPerHamper}` : "budget TBC"}\n${summary.slice(0, 500)}\nChat with customer: ${waLink(d.phone, `Hello ${d.customerName}, this is Monàra about your hamper enquiry ${reference}.`)}`,
   });
   const cardHtml = `<p><img src="${esc(absCard)}" alt="Hamper enquiry card" width="520" style="max-width:100%;border-radius:10px"></p>`;
-  await sendEmail({ to: d.email, subject: `Your hamper enquiry ${reference}`, html: layout({ title: "We're curating your hamper", body: `<p>Dear ${esc(d.customerName)}, thank you. Our gifting team will reply ${esc(s.features.enquiryResponseTime)} with a curated proposal. Estimates are indicative until confirmed.</p>${cardHtml}` }) });
+  await sendEmail({ to: d.email, subject: `Your hamper enquiry ${reference}`, html: layout({ title: "We're curating your hamper", body: `<p>Dear ${esc(d.customerName)}, thank you. Our gifting team will reply ${esc(s.features.enquiryResponseTime)} with a curated proposal within your budget.</p>${cardHtml}` }) });
   await notifyStaff(`Hamper enquiry ${reference}${quote ? ` → quote ${quote.reference}` : ""}`, [["WhatsApp to team", wa.ok ? "sent" : "logged (API not configured)"], ["Flags", flags.join(", ")]], cardHtml);
 
-  return NextResponse.json({ reference, cardUrl: card.url, quoteReference: quote?.reference ?? null, estimate: est });
+  const teamChat = waLink(
+    s.contact.whatsappCorporate,
+    `Hello Monàra, I've just sent bespoke hamper enquiry ${reference}.\n${d.quantity} × ${d.budgetPerHamper ? `AED ${d.budgetPerHamper}` : "budget TBC"} · ${d.baseStyle ?? ""}\nContents: ${items}\n${d.deliveryDate ? `Date: ${d.deliveryDate}\n` : ""}Enquiry card: ${absCard}`,
+  );
+  return NextResponse.json({ reference, cardUrl: card.url, quoteReference: quote?.reference ?? null, teamChat });
 }

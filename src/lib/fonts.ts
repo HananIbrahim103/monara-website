@@ -1,19 +1,20 @@
 /**
  * Typography
- *  Display: Cormorant Garamond — a high-contrast Garamond with tall, elegant capitals that
- *           echo the Monarch wordmark; reads as editorial and luxurious without feeling cold.
- *           (Alternative proposed: Playfair Display — bolder contrast, more "fashion"; see docs/BRAND.md.)
- *  UI/body: Jost — a geometric sans whose wide, even capitals suit spaced labels like
- *           "LUXURY BOUTIQUE" and stay very legible at small sizes.
- *  Arabic:  Amiri (display, classical Naskh) + IBM Plex Sans Arabic (UI/body).
+ *  Headings: Bodoni Moda — a free, high-contrast Didone serif chosen as the closest open-licence
+ *            match to the requested "Higuen Elegant Serif" (a commercial font). To switch to the
+ *            real Higuen later, add its .woff2 to src/fonts and load it with next/font/local
+ *            under the same `--font-heading` variable — nothing else needs to change.
+ *  UI/body:  Jost — a geometric sans whose wide, even capitals suit spaced labels and stay
+ *            very legible at small sizes.
+ *  Arabic:   Amiri (display, classical Naskh) + IBM Plex Sans Arabic (UI/body).
  */
-import { Amiri, Cormorant_Garamond, IBM_Plex_Sans_Arabic, Jost } from "next/font/google";
+import { Amiri, Bodoni_Moda, IBM_Plex_Sans_Arabic, Jost } from "next/font/google";
 
-export const cormorant = Cormorant_Garamond({
+export const heading = Bodoni_Moda({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-cormorant",
+  variable: "--font-heading",
   display: "swap",
 });
 
@@ -23,4 +24,4 @@ export const amiri = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variab
 
 export const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["300", "400", "500"], variable: "--font-plex-ar", display: "swap" });
 
-export const fontVars = `${cormorant.variable} ${jost.variable} ${amiri.variable} ${plexArabic.variable}`;
+export const fontVars = `${heading.variable} ${jost.variable} ${amiri.variable} ${plexArabic.variable}`;

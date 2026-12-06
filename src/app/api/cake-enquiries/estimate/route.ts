@@ -10,7 +10,7 @@ const schema = z.object({
   finishSlug: z.string().max(60).nullish(),
   sizeSlug: z.string().max(30),
   tiers: z.number().int().min(1).max(5),
-  addons: z.array(z.string().max(60)).max(12),
+  addons: z.array(z.string().max(60)).max(30),
   fulfilment: z.enum(["delivery", "pickup"]),
   emirate: z.string().max(30).nullish(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish().or(z.literal("")),
@@ -21,5 +21,5 @@ export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return zodError(parsed.error);
   const e = await computeCakeEstimate({ ...parsed.data, date: parsed.data.date || null });
-  return NextResponse.json({ minFils: e.minFils, maxFils: e.maxFils, earliest: e.earliest, leadHours: e.leadHours, rush: e.rush, tooEarly: e.tooEarly, servings: e.size.servings });
+  return NextResponse.json({ startFils: e.startFils, minFils: e.minFils, maxFils: e.maxFils, earliest: e.earliest, leadHours: e.leadHours, rush: e.rush, tooEarly: e.tooEarly, servings: e.size.servings });
 }

@@ -15,6 +15,9 @@ import { storage } from "./storage";
 import { formatAED } from "./money";
 import { WORDMARK } from "@/components/brand/wordmark-paths";
 
+/** Every custom cake must be ordered at least this many days ahead. */
+export const CUSTOM_CAKE_MIN_DAYS = 7;
+
 export interface CakeInput {
   flavourSlug?: string | null;
   customFlavour?: string | null;
@@ -49,8 +52,10 @@ export async function computeCakeEstimate(i: CakeInput) {
   const addons = cfg.addons.filter((a) => i.addons.includes(a.slug));
   const zone = i.fulfilment === "delivery" && i.emirate ? await db.deliveryZone.findUnique({ where: { emirate: i.emirate } }) : null;
   const lead = cakeLeadHours(size.leadHours, i.tiers, addons.length);
-  const earliest = dubaiParts(new Date(Date.now() + lead * 3_600_000)).date;
-  const rush = Boolean(i.date && i.date < addDays(earliest, 1));
+  const byLead = dubaiParts(new Date(Date.now() + lead * 3_600_000)).date;
+  const byPolicy = addDays(dubaiParts(new Date()).date, CUSTOM_CAKE_MIN_DAYS);
+  const earliest = byLead > byPolicy ? byLead : byPolicy;
+  const rush = false; // custom cakes are always ordered ≥ 7 days ahead
   const est = estimateCake({
     pricePerKgFils: perKg,
     kg: size.kg,
@@ -62,7 +67,12 @@ export async function computeCakeEstimate(i: CakeInput) {
     rush,
     config: cfg.pricing,
   });
-  return { ...est, earliest, leadHours: lead, rush, size, flavour, filling, finish, addons, tooEarly: Boolean(i.date && i.date < earliest) };
+  // Starting price = our standard prices added up (cake by weight & tiers + filling + finish + add-ons).
+  // Design work and any extra requirements are quoted by the baker after the enquiry.
+  const cakeFils = perKg * size.kg * (1 + Math.max(0, i.tiers - 1) * cfg.pricing.tierComplexity);
+  const extrasFils = (filling?.priceFils ?? 0) + (finish?.priceFils ?? 0) + addons.reduce((s, a) => s + a.priceFils, 0);
+  const startFils = Math.ceil(Math.max(cfg.pricing.minimumFils, cakeFils + extrasFils) / 500) * 500;
+  return { ...est, startFils, earliest, leadHours: lead, rush, size, flavour, filling, finish, addons, tooEarly: Boolean(i.date && i.date < earliest) };
 }
 
 /** Design summary: Claude (if configured) reconciles free text + images with structured choices; else a template. */
@@ -134,43 +144,54 @@ export async function renderEnquiryCard(c: {
   requested: string;
   rows: [string, string][];
   estimate: string;
+  estimateHeading?: string;
   summary: string;
   flags: string[];
   imageFiles: string[];
+  /** Optional SVG drawing (e.g. the live cake preview) placed beside the reference. */
+  visualSvg?: string;
+  footer?: string;
 }) {
   const W = 1080;
+  // Rows wrap onto a second line when long (e.g. several toppers / candles)
+  let ry = 520;
   const rowsSvg = c.rows
-    .map(
-      ([k, v], i) =>
-        `<text x="80" y="${520 + i * 46}" font-family="Helvetica, Arial" font-size="20" fill="#5F5450" letter-spacing="2">${escXml(k.toUpperCase())}</text><text x="380" y="${520 + i * 46}" font-family="Georgia, serif" font-size="25" fill="#2B2220">${escXml(v.slice(0, 52))}</text>`,
-    )
+    .map(([k, v]) => {
+      const lines = wrap(v, 48).slice(0, 2);
+      if (wrap(v, 48).length > 2) lines[1] = `${lines[1].slice(0, 45)}…`;
+      const out = `<text x="80" y="${ry}" font-family="Helvetica, Arial" font-size="20" fill="#5F5450" letter-spacing="2">${escXml(k.toUpperCase())}</text>${lines
+        .map((l, j) => `<text x="380" y="${ry + j * 32}" font-family="Georgia, serif" font-size="25" fill="#2B2220">${escXml(l)}</text>`)
+        .join("")}`;
+      ry += 46 + (lines.length - 1) * 32;
+      return out;
+    })
     .join("");
-  const sy = 520 + c.rows.length * 46 + 60;
+  const sy = ry + 60;
   const summaryLines = wrap(c.summary.replace(/\n/g, " "), 70).slice(0, 9);
   const summarySvg = summaryLines.map((l, i) => `<text x="80" y="${sy + 70 + i * 34}" font-family="Georgia, serif" font-size="23" fill="#2B2220">${escXml(l)}</text>`).join("");
   const fy = sy + 70 + summaryLines.length * 34 + 40;
   const flagsSvg = c.flags
-    .map((f, i) => `<rect x="${80 + i * 230}" y="${fy}" width="215" height="44" rx="22" fill="#4A1626"/><text x="${80 + i * 230 + 107}" y="${fy + 29}" text-anchor="middle" font-family="Helvetica, Arial" font-size="17" fill="#F1E7C6" letter-spacing="1">${escXml(f.toUpperCase())}</text>`)
+    .map((f, i) => `<rect x="${80 + i * 230}" y="${fy}" width="215" height="44" rx="22" fill="#556340"/><text x="${80 + i * 230 + 107}" y="${fy + 29}" text-anchor="middle" font-family="Helvetica, Arial" font-size="17" fill="#F1E7C6" letter-spacing="1">${escXml(f.toUpperCase())}</text>`)
     .join("");
   const thumbsY = fy + (c.flags.length ? 80 : 10);
   const H = thumbsY + (c.imageFiles.length ? 260 : 40) + 120;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <rect width="${W}" height="${H}" fill="#F7F2E8"/>
   <rect x="24" y="24" width="${W - 48}" height="${H - 48}" fill="none" stroke="#C2A676" stroke-width="2"/>
-  <rect x="0" y="0" width="${W}" height="200" fill="#556340"/>
+  <rect x="0" y="0" width="${W}" height="200" fill="#4A1626"/>
   <g transform="translate(${(W - WORDMARK.width * 0.62) / 2} 46) scale(0.62)" fill="#F1E7C6"><path d="${WORDMARK.main}"/><path d="${WORDMARK.sub}"/></g>
   <text x="80" y="275" font-family="Helvetica, Arial" font-size="20" fill="#8A6A3A" letter-spacing="5">${c.kind === "cake" ? "CAKE ENQUIRY CARD" : "HAMPER ENQUIRY CARD"}</text>
-  <text x="80" y="335" font-family="Georgia, serif" font-size="46" fill="#4A1626">${escXml(c.reference)}</text>
+  <text x="80" y="335" font-family="Georgia, serif" font-size="46" fill="#556340">${escXml(c.reference)}</text>
   <text x="80" y="385" font-family="Helvetica, Arial" font-size="22" fill="#2B2220">${escXml(c.customer)} · ${escXml(c.contact)}</text>
   <text x="80" y="420" font-family="Helvetica, Arial" font-size="20" fill="#5F5450">Requested for ${escXml(c.requested)}</text>
   <rect x="80" y="445" width="${W - 160}" height="1" fill="#C2A676"/>
   ${rowsSvg}
   <rect x="80" y="${sy - 30}" width="${W - 160}" height="1" fill="#C2A676"/>
-  <text x="80" y="${sy + 20}" font-family="Helvetica, Arial" font-size="20" fill="#8A6A3A" letter-spacing="3">ESTIMATE (SUBJECT TO CONFIRMATION)</text>
-  <text x="${W - 80}" y="${sy + 22}" text-anchor="end" font-family="Georgia, serif" font-size="34" fill="#4A1626">${escXml(c.estimate)}</text>
+  <text x="80" y="${sy + 20}" font-family="Helvetica, Arial" font-size="20" fill="#8A6A3A" letter-spacing="3">${escXml(c.estimateHeading ?? "ESTIMATE (SUBJECT TO CONFIRMATION)")}</text>
+  <text x="${W - 80}" y="${sy + 22}" text-anchor="end" font-family="Georgia, serif" font-size="34" fill="#556340">${escXml(c.estimate)}</text>
   ${summarySvg}
   ${flagsSvg}
-  <text x="80" y="${H - 60}" font-family="Helvetica, Arial" font-size="17" fill="#5F5450">Estimate only — final design, price and date are confirmed by Monarch before any payment.</text>
+  <text x="80" y="${H - 60}" font-family="Helvetica, Arial" font-size="17" fill="#5F5450">${escXml(c.footer ?? "Final design, price and date are confirmed by Monàra before any payment.")}</text>
 </svg>`;
   const thumbs = await Promise.all(
     c.imageFiles.slice(0, 4).map(async (f, i) => ({
@@ -179,6 +200,10 @@ export async function renderEnquiryCard(c: {
       top: thumbsY,
     })),
   );
+  if (c.visualSvg) {
+    const vis = await sharp(Buffer.from(c.visualSvg)).resize(210, 231, { fit: "contain", background: "#F7F2E8" }).png().toBuffer();
+    thumbs.push({ input: vis, left: W - 80 - 210, top: 212 });
+  }
   const png = await sharp(Buffer.from(svg)).composite(thumbs).png({ compressionLevel: 9 }).toBuffer();
   const key = `enquiries/${c.kind}/${c.reference}-${crypto.randomBytes(6).toString("hex")}.png`;
   const url = await storage().put(key, png, "image/png");

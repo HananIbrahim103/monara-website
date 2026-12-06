@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const t = (txt: string, x: number, y: number, size = 10, font = sans, color = INK) => page.drawText(txt.replace(/[^\x20-\x7E]/g, ""), { x, y, size, font, color });
 
-  t("MONARCH", 48, 780, 26, serif, PLUM);
+  t("MONÀRA", 48, 780, 26, serif, PLUM);
   t("LUXURY BOUTIQUE", 50, 766, 7, sans, MUTED);
   const title = { quotation: "QUOTATION", proforma: "PROFORMA INVOICE", tax: "TAX INVOICE" }[kind];
   t(title, 595 - 48 - bold.widthOfTextAtSize(title, 14), 780, 14, bold, PLUM);

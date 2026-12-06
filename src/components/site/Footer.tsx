@@ -19,7 +19,7 @@ export async function Footer() {
   const hoursRows = Object.entries(s.hours.week).sort(([a], [b]) => ((Number(a) + 6) % 7) - ((Number(b) + 6) % 7));
 
   return (
-    <footer className="velvet-plum on-dark relative mt-24 pb-28 md:pb-10">
+    <footer className="velvet-olive-deep on-dark relative mt-24 pb-28 md:pb-10">
       <div className="mx-auto max-w-[1320px] px-5 pt-20 sm:px-8 lg:px-10">
         <div className="grid gap-14 lg:grid-cols-[1.3fr_2fr]">
           <div>
@@ -35,7 +35,7 @@ export async function Footer() {
             <div>
               <p className={head}>{t("footer.shop")}</p>
               <ul className={col}>
-                {(["hampers", "flowers", "cakes", "bundles", "occasions"] as const).map((k) => (
+                {(["hampers", "flowers", "cakes", "bundles", "chocolates", "occasions"] as const).map((k) => (
                   <li key={k}>
                     <Link className={link} href={`/${k}`}>
                       {t(`nav.${k}`)}
@@ -45,6 +45,11 @@ export async function Footer() {
                 <li>
                   <Link className={link} href="/custom-cake">
                     {t("nav.customCake")}
+                  </Link>
+                </li>
+                <li>
+                  <Link className={link} href="/build-a-bouquet">
+                    {t("nav.buildBouquet")}
                   </Link>
                 </li>
               </ul>
@@ -64,7 +69,7 @@ export async function Footer() {
               <ul className={col}>
                 <li><Link className={link} href="/contact">{t("nav.contact")}</Link></li>
                 <li><Link className={link} href="/faq">{t("nav.faq")}</Link></li>
-                <li><Link className={link} href="/account">{t("nav.track")}</Link></li>
+                
                 {["delivery", "substitutions", "returns-refunds", "cancellations", "custom-orders", "allergens", "privacy", "terms", "payment-security"].map((p) => (
                   <li key={p}>
                     <Link className={link} href={`/policies/${p}`}>

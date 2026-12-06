@@ -22,7 +22,8 @@ export interface CartLine {
   qty: number;
   unitFils: number;
   lineFils: number;
-  personalisation: { recipientName?: string; cardMessage?: string; ribbon?: string } | null;
+  personalisation: { recipientName?: string; cardMessage?: string; ribbon?: string; note?: string; topperText?: string } | null;
+  addons: { slug: string; name: string; priceFils: number }[];
   available: boolean;
 }
 export interface CartData {
@@ -76,7 +77,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
   if (!cart.items.length)
     return (
       <div className="py-24 text-center">
-        <p className="font-display text-3xl text-plum-700">{t("empty")}</p>
+        <p className="font-display text-3xl text-olive-800">{t("empty")}</p>
         <Link href="/hampers" className="btn btn-primary mt-8">
           {t("emptyCta")}
         </Link>
@@ -91,7 +92,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
     <div className="grid gap-12 pb-28 lg:grid-cols-[1.6fr_1fr] lg:pb-0">
       <div>
         {free != null && (
-          <div className="mb-8 rounded-2xl bg-cream-100 p-5" role="status">
+          <div className="mb-8 rounded-xl bg-cream-100 p-5" role="status">
             <p className="text-sm">{remaining ? t("freeProgress", { amount: formatAED(remaining, locale), emirate: te(emirate) }) : t("freeReached", { emirate: te(emirate) })}</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream-300">
               <div className="h-full rounded-full bg-olive-700 transition-all duration-700" style={{ width: `${Math.min(100, (cart.subtotalFils / free) * 100)}%` }} />
@@ -106,7 +107,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
               </Link>
               <div className="flex flex-1 flex-col gap-2">
                 <div className="flex justify-between gap-4">
-                  <Link href={`/product/${i.slug}`} className="font-display text-xl leading-tight text-plum-700 hover:underline">
+                  <Link href={`/product/${i.slug}`} className="font-display text-xl leading-tight text-olive-800 hover:underline">
                     {i.name}
                   </Link>
                   <p className="shrink-0">{formatAED(i.lineFils, locale)}</p>
@@ -124,6 +125,17 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
                 )}
                 {i.personalisation?.recipientName && <p className="text-sm text-muted">{t("for", { name: i.personalisation.recipientName })}</p>}
                 {i.personalisation?.cardMessage && <p className="line-clamp-2 text-sm italic text-muted">{t("card", { message: i.personalisation.cardMessage })}</p>}
+                {i.addons.length > 0 && (
+                  <ul className="grid gap-0.5 text-sm text-muted">
+                    {i.addons.map((a) => (
+                      <li key={a.slug}>
+                        + {a.name}
+                        {a.slug.startsWith("topper-") && i.personalisation?.topperText ? ` “${i.personalisation.topperText}”` : ""} · {formatAED(a.priceFils, locale)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {i.personalisation?.note && <p className="text-sm italic text-muted">{i.personalisation.note}</p>}
                 {!i.available && <p className="text-sm text-[#9b2c2c]">{tp("unavailable")}</p>}
                 {est?.earliest && <p className="text-xs text-olive-800">{t("estimated", { date: formatDeliveryDate(est.earliest.date, locale, td) })}</p>}
                 <div className="mt-auto flex items-center gap-4">
@@ -138,7 +150,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
                       <PlusIcon size={14} />
                     </button>
                   </div>
-                  <button className="text-xs uppercase tracking-[0.14em] text-muted underline-offset-4 hover:text-plum-700 hover:underline" onClick={() => mutate("DELETE", undefined, `&itemId=${i.id}`)}>
+                  <button className="text-xs uppercase tracking-[0.14em] text-muted underline-offset-4 hover:text-olive-800 hover:underline" onClick={() => mutate("DELETE", undefined, `&itemId=${i.id}`)}>
                     {t("remove")}
                   </button>
                 </div>
@@ -149,7 +161,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
         <div className="mt-14">{recommendations}</div>
       </div>
 
-      <aside className="h-fit rounded-[22px] border border-cream-300 bg-[#fffdf8] p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
+      <aside className="h-fit rounded-xl border border-cream-300 bg-[#fffdf8] p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
         <h2 className="font-display text-2xl">{t("title")}</h2>
         <label className="mt-5 flex items-center justify-between gap-3 text-sm">
           <span className="text-muted">{td("emirate")}</span>
@@ -199,7 +211,7 @@ export function CartView({ recommendations }: { recommendations: React.ReactNode
 
       {/* Persistent mobile checkout bar (sits above the quick-contact bar) */}
       <div className="fixed inset-x-0 bottom-[76px] z-40 px-3 lg:hidden">
-        <Link href="/checkout" className="btn btn-plum w-full shadow-xl" onClick={() => track("checkout_started", { valueFils: cart.subtotalFils })}>
+        <Link href="/checkout" className="btn btn-primary w-full shadow-xl" onClick={() => track("checkout_started", { valueFils: cart.subtotalFils })}>
           {t("checkout")} · {formatAED(cart.subtotalFils + (delivery ?? 0), locale)}
         </Link>
       </div>

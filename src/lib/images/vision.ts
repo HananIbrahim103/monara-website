@@ -16,7 +16,7 @@ export interface VisionVerdict {
   reason: string;
 }
 
-const RUBRIC = `You are curating product photography for Monarch, a luxury gifting boutique in the UAE
+const RUBRIC = `You are curating product photography for Monàra, a luxury gifting boutique in the UAE
 (aesthetic: cream, olive, plum; editorial, calm, botanical, premium).
 Question: "Is this a clean, premium, well-lit product photo suitable for a luxury boutique with a cream/olive/plum aesthetic?"
 Return ONLY compact JSON with keys:

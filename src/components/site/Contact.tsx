@@ -84,7 +84,7 @@ export function ContactPanel() {
       ref={ref}
       role="dialog"
       aria-label={t("title")}
-      className="reveal fixed inset-x-3 top-[calc(var(--header-h)+8px)] z-[60] rounded-2xl border border-cream-300 bg-[#fffdf8] p-4 shadow-[0_30px_80px_-30px_rgba(51,13,26,.45)] sm:absolute sm:inset-x-auto sm:end-0 sm:top-[calc(100%+10px)] sm:w-[360px]"
+      className="reveal fixed inset-x-3 top-[calc(var(--header-h)+8px)] z-[60] rounded-xl border border-cream-300 bg-[#fffdf8] p-4 shadow-[0_30px_80px_-30px_rgba(51,13,26,.45)] sm:absolute sm:inset-x-auto sm:end-0 sm:top-[calc(100%+10px)] sm:w-[360px]"
     >
       <div className="mb-2 flex items-start justify-between gap-3 px-1">
         <div>
@@ -188,7 +188,7 @@ export function QuickContact() {
               target="_blank"
               rel="noopener"
               onClick={() => track("contact_click", { channel: "whatsapp", where: "floating" })}
-              className="group flex items-center gap-3 rounded-full bg-olive-700 py-3 ps-4 pe-5 text-logo-cream shadow-[0_18px_40px_-16px_rgba(51,59,38,.7)] transition hover:bg-olive-800"
+              className="group flex items-center gap-3 rounded-full bg-olive-700 py-3 ps-4 pe-5 text-logo-cream shadow-[0_18px_40px_-16px_rgba(51,13,26,.7)] transition hover:bg-olive-800"
             >
               <WhatsAppIcon size={22} />
               <span className="text-[0.8rem] tracking-[0.12em] uppercase">{t("whatsapp")}</span>
@@ -209,7 +209,7 @@ export function QuickContact() {
       {!hideBar && (
         <div className="fixed inset-x-0 bottom-0 z-50 md:hidden" dir={locale === "ar" ? "rtl" : "ltr"}>
           {!minimised ? (
-            <nav aria-label={t("title")} className="mx-3 mb-3 flex items-stretch overflow-hidden rounded-2xl bg-olive-700 text-logo-cream shadow-[0_14px_40px_-12px_rgba(51,59,38,.8)]">
+            <nav aria-label={t("title")} className="mx-3 mb-3 flex items-stretch overflow-hidden rounded-xl bg-olive-700 text-logo-cream shadow-[0_14px_40px_-12px_rgba(51,13,26,.8)]">
               <a href={wa} target="_blank" rel="noopener" onClick={() => track("contact_click", { channel: "whatsapp", where: "mobile_bar" })} className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.78rem] uppercase tracking-[0.12em]">
                 <WhatsAppIcon size={20} /> {t("whatsapp")}
               </a>

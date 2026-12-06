@@ -42,7 +42,7 @@ export async function GET() {
 
   const cover = pdf.addPage([W, H]);
   cover.drawRectangle({ x: 0, y: 0, width: W, height: H, color: OLIVE });
-  const logoSvg = await fs.readFile(path.join(process.cwd(), "public/brand/monarch-wordmark-cream.svg"));
+  const logoSvg = await fs.readFile(path.join(process.cwd(), "public/brand/monara-wordmark-cream.svg"));
   const logo = await pdf.embedPng(await sharp(logoSvg).resize({ width: 900 }).png().toBuffer());
   const lw = 360;
   cover.drawImage(logo, { x: (W - lw) / 2, y: H / 2 + 40, width: lw, height: (lw * logo.height) / logo.width });
@@ -57,7 +57,7 @@ export async function GET() {
   let y = H - 70;
   const header = (p: typeof page) => {
     p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(0.969, 0.949, 0.91) });
-    p.drawText("MONARCH  ·  Corporate collection", { x: 48, y: H - 40, size: 9, font: sans, color: BRASS });
+    p.drawText("MONÀRA  ·  Corporate collection", { x: 48, y: H - 40, size: 9, font: sans, color: BRASS });
     p.drawLine({ start: { x: 48, y: H - 50 }, end: { x: W - 48, y: H - 50 }, thickness: 0.5, color: BRASS });
   };
   header(page);

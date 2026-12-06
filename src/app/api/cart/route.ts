@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { cartCount, getCart, linePrice } from "@/lib/cart";
 import { guard, jsonError, zodError } from "@/lib/http";
 import { pick } from "@/lib/catalog";
+import { addonsAllowed, cakeSpec, needsTopperText } from "@/lib/cake-addons";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,25 @@ const personalisation = z
     cardMessage: z.string().trim().max(250).optional(),
     ribbon: z.string().trim().max(40).optional(),
     cakeMessage: z.string().trim().max(60).optional(),
+    note: z.string().trim().max(250).optional(),
+    addons: z.array(z.string().max(60)).max(20).optional(),
+    topperText: z.string().trim().max(30).optional(),
   })
   .partial()
   .optional();
 
 const addSchema = z.object({ productId: z.string().min(1), variantId: z.string().optional().nullable(), qty: z.number().int().min(1).max(500), personalisation });
 const patchSchema = z.object({ itemId: z.string().min(1), qty: z.number().int().min(1).max(500).optional(), variantId: z.string().nullable().optional(), personalisation });
+
+/** Add-ons must exist, suit this cake, and come with topper text where the topper needs it. */
+async function addonsOk(pers: z.infer<typeof personalisation>, product: { personalisation: unknown }) {
+  const list = pers?.addons ?? [];
+  if (!list.length) return true;
+  const spec = cakeSpec(product.personalisation);
+  if (!spec || !addonsAllowed(list, spec.customisable)) return false;
+  if (needsTopperText(list) && !pers?.topperText) return false;
+  return (await db.cakeAddon.count({ where: { slug: { in: list }, active: true } })) === list.length;
+}
 
 async function serialise(locale: string) {
   const cart = await getCart(false);
@@ -40,6 +54,7 @@ async function serialise(locale: string) {
       unitFils: unit,
       lineFils: unit * i.qty,
       personalisation: i.personalisation,
+      addons: i.addons.map((a) => ({ slug: a.slug, name: pick(a, "name", locale), priceFils: a.priceFils })),
       leadTimeHours: i.product.leadTimeHours,
       sameDayEligible: i.product.sameDayEligible,
       cutoffOverride: i.product.cutoffOverride,
@@ -67,9 +82,10 @@ export async function POST(req: NextRequest) {
   if (!product || product.availability === "unavailable") return jsonError(404, "unavailable");
   if (variantId && !product.variants.some((v) => v.id === variantId)) return jsonError(422, "invalid_variant");
   if (product.availability === "limited" && product.stockQty != null && qty > product.stockQty) return jsonError(409, "insufficient_stock");
+  if (!(await addonsOk(pers, product))) return jsonError(422, "invalid_addons");
   const cart = (await getCart(true))!;
   // Merge identical lines without personalisation; personalised lines stay separate
-  const same = !pers || !Object.values(pers).some(Boolean) ? cart.items.find((i) => i.productId === productId && (i.variantId ?? null) === (variantId ?? null) && !i.personalisation) : null;
+  const same = !pers || !Object.values(pers).some((v) => (Array.isArray(v) ? v.length : v)) ? cart.items.find((i) => i.productId === productId && (i.variantId ?? null) === (variantId ?? null) && !i.personalisation) : null;
   if (same) await db.cartItem.update({ where: { id: same.id }, data: { qty: same.qty + qty } });
   else await db.cartItem.create({ data: { cartId: cart.id, productId, variantId: variantId ?? null, qty, personalisation: pers ?? undefined } });
   return NextResponse.json(await serialise(req.nextUrl.searchParams.get("locale") ?? "en"));
@@ -83,6 +99,7 @@ export async function PATCH(req: NextRequest) {
   const cart = await getCart(false);
   const item = cart?.items.find((i) => i.id === parsed.data.itemId);
   if (!item) return jsonError(404, "not_found");
+  if (!(await addonsOk(parsed.data.personalisation, item.product))) return jsonError(422, "invalid_addons");
   await db.cartItem.update({
     where: { id: item.id },
     data: {

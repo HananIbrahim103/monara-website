@@ -28,7 +28,7 @@ export default async function EnquiryDetail({ params, searchParams }: { params: 
   const linkAction = createEnquiryPaymentLink.bind(null, e.id);
   const resend = resendEnquiryWhatsApp.bind(null, e.id);
   return (
-    <Shell user={user} title={`Cake enquiry ${e.reference}`} actions={<a href={waLink(e.phone, `Hello ${e.customerName}, this is Monarch's cake studio about ${e.reference}.`)} target="_blank" rel="noopener" className="btn btn-primary !min-h-9 !py-1.5">Chat with customer</a>}>
+    <Shell user={user} title={`Cake enquiry ${e.reference}`} actions={<a href={waLink(e.phone, `Hello ${e.customerName}, this is Monàra's cake studio about ${e.reference}.`)} target="_blank" rel="noopener" className="btn btn-primary !min-h-9 !py-1.5">Chat with customer</a>}>
       {error && <p className="mb-4 rounded-xl bg-plum-100 p-3 text-sm">{error}</p>}
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <div className="grid content-start gap-6">

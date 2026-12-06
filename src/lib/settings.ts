@@ -53,12 +53,12 @@ export interface AllSettings {
 
 export const DEFAULT_SETTINGS: AllSettings = {
   contact: {
-    whatsapp: "971500000000",
-    whatsappCorporate: "971500000000",
-    phone: "+971 50 000 0000",
-    phoneCorporate: "+971 50 000 0000",
-    email: "hello@monarch.example",
-    emailCorporate: "corporate@monarch.example",
+    whatsapp: "971543888102",
+    whatsappCorporate: "971543888102",
+    phone: "+971 54 388 8102",
+    phoneCorporate: "+971 54 388 8102",
+    email: "hello@monara.example",
+    emailCorporate: "corporate@monara.example",
     address: "Studio address to be confirmed, Dubai, UAE",
     addressAr: "عنوان الاستوديو قيد التأكيد، دبي، الإمارات",
     serviceArea: "Dubai · Abu Dhabi · Sharjah · Ajman",
@@ -79,7 +79,7 @@ export const DEFAULT_SETTINGS: AllSettings = {
     replyWithinMinutesOnline: 15,
   },
   business: {
-    legalName: "Monarch Luxury Boutique [LEGAL NAME — PLACEHOLDER]",
+    legalName: "Monàra Luxury Boutique [LEGAL NAME — PLACEHOLDER]",
     trn: "[TRN — PLACEHOLDER]",
     address: "[Registered address — PLACEHOLDER]",
     vatRate: 0.05,

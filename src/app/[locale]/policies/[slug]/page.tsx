@@ -26,7 +26,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ locale:
         <ul className="grid gap-2">
           {all.map((x) => (
             <li key={x.slug}>
-              <Link href={`/policies/${x.slug}`} aria-current={x.slug === slug ? "page" : undefined} className={x.slug === slug ? "text-plum-700 underline underline-offset-4" : "text-muted hover:text-plum-700"}>
+              <Link href={`/policies/${x.slug}`} aria-current={x.slug === slug ? "page" : undefined} className={x.slug === slug ? "text-olive-800 underline underline-offset-4" : "text-muted hover:text-olive-800"}>
                 {pick(x, "title", locale)}
               </Link>
             </li>

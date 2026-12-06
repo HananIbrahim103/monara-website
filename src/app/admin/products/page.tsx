@@ -41,7 +41,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         ))}
         <button className="btn btn-outline !min-h-10 text-ink">Filter</button>
       </form>
-      <p className="mb-4 text-xs text-muted">New Monarch products: create via seed/API for now; full create form + image upload is in the Phase 2 backlog (docs/PLAN.md). Partner items are flagged and price-managed by markup rules.</p>
+      <p className="mb-4 text-xs text-muted">New Monàra products: create via seed/API for now; full create form + image upload is in the Phase 2 backlog (docs/PLAN.md). Partner items are flagged and price-managed by markup rules.</p>
       <Table head={["", "Product", "Type", "Source", "Price", "Status", "Images", "Flags"]}>
         {products.map((p) => (
           <tr key={p.id} className="hover:bg-cream-100/60">
@@ -57,7 +57,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Link>
             </td>
             <td className="px-4 py-2">{p.type}</td>
-            <td className="px-4 py-2">{p.source === "june_flowers" ? <Badge tone="plum">Partner</Badge> : <Badge>Monarch</Badge>}</td>
+            <td className="px-4 py-2">{p.source === "june_flowers" ? <Badge tone="plum">Partner</Badge> : <Badge>Monàra</Badge>}</td>
             <td className="px-4 py-2">
               {formatAED(p.priceFils)}
               {p.partnerPriceFils != null && <span className="block text-xs text-muted">partner {formatAED(p.partnerPriceFils)}</span>}

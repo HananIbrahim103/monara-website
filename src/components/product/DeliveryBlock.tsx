@@ -55,7 +55,7 @@ export function DeliveryBlock({ productId }: { productId: string }) {
   }, [emirate, productId]);
 
   return (
-    <section className="rounded-2xl border border-cream-300 bg-[#fffdf8] p-5" aria-labelledby="delivery-h">
+    <section className="rounded-xl border border-cream-300 bg-[#fffdf8] p-5" aria-labelledby="delivery-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="delivery-h" className="flex items-center gap-2 font-display text-xl">
           <TruckIcon className="text-brass-600" /> {t("title")}
@@ -93,7 +93,7 @@ export function DeliveryBlock({ productId }: { productId: string }) {
           <dl className="grid gap-2">
             <div className="flex justify-between gap-4">
               <dt className="text-muted">{t("earliest")}</dt>
-              <dd className="font-medium text-plum-700">{formatDeliveryDate(est.earliest.date, locale, t)}</dd>
+              <dd className="font-medium text-olive-800">{formatDeliveryDate(est.earliest.date, locale, t)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">{t("slots")}</dt>

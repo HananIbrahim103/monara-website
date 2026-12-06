@@ -11,7 +11,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 export const PARTNER_UA =
-  process.env.PARTNER_USER_AGENT ?? "MonarchCatalogueSync/1.0 (+authorised partner integration; contact: see monarch site)";
+  process.env.PARTNER_USER_AGENT ?? "MonaraCatalogueSync/1.0 (+authorised partner integration; contact: see monara site)";
 
 export class PoliteClient {
   private last = 0;

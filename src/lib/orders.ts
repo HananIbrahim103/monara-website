@@ -157,7 +157,7 @@ export async function createOrderFromCart(input: CheckoutInput) {
           unitFils: linePrice(i),
           qty: i.qty,
           source: i.product.source,
-          personalisation: i.personalisation ?? undefined,
+          personalisation: i.addons.length ? { ...(i.personalisation as object), addons: i.addons.map((a) => `${a.name} (${formatAED(a.priceFils)})`) } : (i.personalisation ?? undefined),
           recipientId: recipientIds.get(assign(i.id)),
         },
       });
@@ -199,9 +199,9 @@ export async function sendOrderConfirmation(orderId: string) {
 <tr><td style="padding:6px 0"><strong>${ar ? "الإجمالي" : "Total"}</strong></td><td style="text-align:right"><strong>${formatAED(o.totalFils, o.locale)}</strong></td></tr>
 <tr><td colspan="2" style="color:#5F5450;font-size:12px">${ar ? "يشمل ضريبة القيمة المضافة" : "Includes VAT of"} ${formatAED(o.vatFils, o.locale)}</td></tr></table>
 ${o.recipients.map((r) => rowsTable([[ar ? "إلى" : "To", `${r.name}, ${r.area}, ${r.emirate.replace("_", " ")}`], [ar ? "التاريخ" : "Date", `${r.deliveryDate.toISOString().slice(0, 10)} · ${r.slotLabel ?? ""}`], [ar ? "البطاقة" : "Card", r.cardMessage]])).join("")}`;
-  await sendEmail({ to: o.email, subject: ar ? `تأكيد الطلب ${o.number}` : `Your Monarch order ${o.number}`, html: layout({ title: ar ? "تم تأكيد طلبك" : "Your order is confirmed", body, dir: ar ? "rtl" : "ltr", cta: { label: ar ? "تتبّع الطلب" : "Track your order", href: url } }) });
+  await sendEmail({ to: o.email, subject: ar ? `تأكيد الطلب ${o.number}` : `Your Monàra order ${o.number}`, html: layout({ title: ar ? "تم تأكيد طلبك" : "Your order is confirmed", body, dir: ar ? "rtl" : "ltr", cta: { label: ar ? "عرض الطلب" : "View your order", href: url } }) });
   const s = await getSettings();
-  await sendEmail({ to: process.env.STAFF_NOTIFY_EMAIL ?? s.contact.email, subject: `[Monarch] New order ${o.number} · ${formatAED(o.totalFils)}`, html: layout({ title: `New order ${o.number}`, body: rowsTable([["Customer", `${o.customerName} · ${o.email} · ${o.phone}`], ["Total", formatAED(o.totalFils)], ["PO", o.poNumber]]) + items }) });
+  await sendEmail({ to: process.env.STAFF_NOTIFY_EMAIL ?? s.contact.email, subject: `[Monàra] New order ${o.number} · ${formatAED(o.totalFils)}`, html: layout({ title: `New order ${o.number}`, body: rowsTable([["Customer", `${o.customerName} · ${o.email} · ${o.phone}`], ["Total", formatAED(o.totalFils)], ["PO", o.poNumber]]) + items }) });
 }
 
 /** Route partner-sourced items to the partner (email + optional WhatsApp). */
@@ -215,8 +215,8 @@ export async function routePartnerItems(orderId: string) {
       `${i.name} × ${i.qty}`,
       `Partner ref ${i.product.partnerProductId} · deliver ${i.recipient?.deliveryDate.toISOString().slice(0, 10)} ${i.recipient?.slotLabel ?? ""} to ${i.recipient?.name}, ${i.recipient?.area}, ${i.recipient?.emirate}${i.recipient?.cardMessage ? ` · Card: “${i.recipient.cardMessage}”` : ""}`,
     ]) as [string, string][];
-    if (src.fulfilmentEmail) await sendEmail({ to: src.fulfilmentEmail, subject: `Monarch order ${o.number} — fulfilment request`, html: layout({ title: `Fulfilment request · ${o.number}`, body: `<p>Please prepare the following for Monarch. Do not include your own branding or pricing inside the delivery.</p>${rowsTable(rows)}` }) });
-    if (src.fulfilmentWhatsapp) await sendWhatsApp({ to: src.fulfilmentWhatsapp, kind: "partner_order", refType: "Order", refId: o.id, body: `Monarch order ${o.number}\n${rows.map((r) => `• ${r[0]} — ${r[1]}`).join("\n")}` });
+    if (src.fulfilmentEmail) await sendEmail({ to: src.fulfilmentEmail, subject: `Monàra order ${o.number} — fulfilment request`, html: layout({ title: `Fulfilment request · ${o.number}`, body: `<p>Please prepare the following for Monàra. Do not include your own branding or pricing inside the delivery.</p>${rowsTable(rows)}` }) });
+    if (src.fulfilmentWhatsapp) await sendWhatsApp({ to: src.fulfilmentWhatsapp, kind: "partner_order", refType: "Order", refId: o.id, body: `Monàra order ${o.number}\n${rows.map((r) => `• ${r[0]} — ${r[1]}`).join("\n")}` });
     await db.orderItem.updateMany({ where: { id: { in: items.map((i) => i.id) } }, data: { fulfilmentStatus: "sent_to_partner" } });
     await db.orderEvent.create({ data: { orderId: o.id, status: "received", note: `${items.length} item(s) routed to ${src.name}`, actor: "system", visibleToCustomer: false } });
   }

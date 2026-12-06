@@ -1,18 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { formatAED } from "@/lib/money";
+import { cakeSvg, colourHex } from "@/lib/cake-visual";
+import { addonGroup, GROUP_LABEL, needsTopperText as wantsTopperText, toggleAddon, type AddonGroup } from "@/lib/cake-addons";
 import { track } from "../site/SiteProvider";
 import { AskWhatsApp } from "../site/Contact";
-import { CheckIcon, CloseIcon, PlusIcon } from "../ui/Icons";
+import { CloseIcon, PlusIcon } from "../ui/Icons";
+import { Modal } from "../ui/Modal";
+import { AddonCatalogue } from "./AddonCatalogue";
 
 interface Opt {
   slug: string;
   name: string;
   extra?: string;
+  priceFils?: number;
 }
 export interface CakeFormConfig {
   flavours: Opt[];
@@ -22,22 +27,21 @@ export interface CakeFormConfig {
   addons: Opt[];
 }
 
-const SWATCHES = [
-  ["Plum", "#4A1626"],
-  ["Olive", "#556340"],
-  ["Antique gold", "#B08D4A"],
-  ["Cream", "#EFE6D3"],
-  ["Blush", "#E8C4BD"],
-  ["Peach", "#EFCFB4"],
-  ["Ivory", "#FBF6EA"],
-  ["Sage", "#A8B391"],
-  ["Burgundy", "#7A1F35"],
-  ["Black", "#1E1A19"],
-] as const;
-const OCCASIONS = ["Birthday", "Anniversary", "Corporate", "Baby shower", "Wedding", "Other"];
+/** Plain-English names used to describe a picked colour to the baker. */
+const NAMES: [string, string][] = [
+  ["Snow white", "#FFFFFF"], ["Ivory", "#FBF6EA"], ["Cream", "#EFE6D3"], ["Champagne", "#E9D8B4"], ["Nude", "#E3C3A8"], ["Latte", "#C8A27C"],
+  ["Caramel", "#B07A45"], ["Chocolate", "#5A3524"], ["Espresso", "#3A2419"], ["Black", "#1E1A19"], ["Charcoal", "#4A4A4A"], ["Silver", "#C0C0C0"],
+  ["Antique gold", "#B08D4A"], ["Gold", "#D4AF37"], ["Rose gold", "#C98E7E"], ["Copper", "#B87333"], ["Blush", "#E8C4BD"], ["Baby pink", "#F6C9D3"],
+  ["Pink", "#EE8FA8"], ["Hot pink", "#E0457B"], ["Dusty rose", "#C98B8B"], ["Coral", "#F08A70"], ["Peach", "#EFCFB4"], ["Apricot", "#F4B183"],
+  ["Red", "#C62F3A"], ["Burgundy", "#7A1F35"], ["Plum", "#4A1626"], ["Mauve", "#B784A7"], ["Lilac", "#C9A6D8"], ["Lavender", "#B8A7E0"],
+  ["Purple", "#6B3FA0"], ["Navy", "#1F2A4D"], ["Royal blue", "#2C55B8"], ["Sky blue", "#9CCBEA"], ["Baby blue", "#C7E0F4"], ["Teal", "#2E7D7A"],
+  ["Mint", "#BFE3CF"], ["Sage", "#A8B391"], ["Olive", "#556340"], ["Emerald", "#1F7A4D"], ["Forest", "#2F4A2F"], ["Lime", "#B8D36B"],
+  ["Lemon", "#F7E27A"], ["Mustard", "#D9A830"], ["Orange", "#E8833A"], ["Terracotta", "#C0623F"], ["Taupe", "#A39182"], ["Grey", "#9A9A9A"],
+];
+const OCCASIONS = ["Birthday", "Anniversary", "Wedding", "Engagement", "Baby shower", "Gender reveal", "Graduation", "Eid", "Corporate", "Other"];
 const SHAPES = ["Round", "Square", "Heart", "Number / letter", "Sculpted"];
-const DIETARY = ["Eggless", "Vegan", "Nut-free", "Sugar-reduced"];
-const KEY = "monarch.cakeEnquiry";
+const DIETARY = ["Sugar-free", "Dairy-free", "Gluten-free", "Eggless", "Vegan", "Nut-free"];
+const KEY = "monara.cakeEnquiry";
 
 type State = {
   description: string;
@@ -54,6 +58,7 @@ type State = {
   theme: string;
   messageOnCake: string;
   addons: string[];
+  topperText: string;
   dietary: string[];
   allergenNotes: string;
   fulfilment: "delivery" | "pickup";
@@ -71,6 +76,9 @@ type State = {
   consentShare: boolean;
 };
 
+const CATALOGUE: AddonGroup[] = ["toppers", "candles", "fruits"];
+const isExtra = (slug: string) => CATALOGUE.includes(addonGroup(slug) as AddonGroup);
+
 export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill?: string }) {
   const locale = useLocale();
   const ar = locale === "ar";
@@ -79,7 +87,7 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
   const [s, setS] = useState<State>({
     description: prefill ?? "",
     images: [],
-    occasion: "Birthday",
+    occasion: "",
     flavourSlug: cfg.flavours[0]?.slug ?? "",
     customFlavour: "",
     fillingSlug: "",
@@ -91,6 +99,7 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
     theme: "",
     messageOnCake: "",
     addons: [],
+    topperText: "",
     dietary: [],
     allergenNotes: "",
     fulfilment: "delivery",
@@ -107,12 +116,19 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
     phone: "",
     consentShare: false,
   });
-  const [est, setEst] = useState<{ minFils: number; maxFils: number; earliest: string; rush: boolean; tooEarly: boolean; servings: string } | null>(null);
+  const [est, setEst] = useState<{ startFils: number; earliest: string; tooEarly: boolean; servings: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
+  const [colourPop, setColourPop] = useState(false);
+  const [extrasPop, setExtrasPop] = useState<AddonGroup | null>(null);
+  const [review, setReview] = useState(false);
   const loaded = useRef(false);
+
+  const decor = cfg.addons.filter((a) => !addonGroup(a.slug)); // flower/chocolate arrangements are for ready-made cakes
+  const chosenExtras = cfg.addons.filter((a) => isExtra(a.slug) && s.addons.includes(a.slug));
+  const needsTopperText = wantsTopperText(s.addons);
 
   // restore / save progress
   useEffect(() => {
@@ -134,7 +150,7 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
     }
   }, [s]);
 
-  // live estimate
+  // live starting price + earliest date
   useEffect(() => {
     const id = setTimeout(() => {
       fetch("/api/cake-enquiries/estimate", {
@@ -150,6 +166,12 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
 
   const set = <K extends keyof State>(k: K, v: State[K]) => setS((x) => ({ ...x, [k]: v }));
   const toggle = (k: "colours" | "addons" | "dietary", v: string) => setS((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
+  const toggleExtra = (slug: string) => setS((x) => ({ ...x, addons: toggleAddon(x.addons, slug) }));
+
+  const visual = useMemo(
+    () => cakeSvg({ tiers: s.tiers, shape: s.shape, colours: s.colours, finishSlug: s.finishSlug, flavourSlug: s.customFlavour ? null : s.flavourSlug, addons: s.addons, message: s.messageOnCake, topperText: s.topperText }),
+    [s.tiers, s.shape, s.colours, s.finishSlug, s.flavourSlug, s.customFlavour, s.addons, s.messageOnCake, s.topperText],
+  );
 
   const upload = async (files: FileList | null) => {
     if (!files) return;
@@ -182,12 +204,15 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
   const submit = async () => {
     setSending(true);
     setErr(null);
+    // Open the WhatsApp tab straight away (inside the click) so pop-up blockers allow it; we point it at the chat once the enquiry is saved.
+    const chat = window.open("about:blank", "_blank");
     const res = await fetch("/api/cake-enquiries", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...s,
         locale,
+        occasion: s.occasion || undefined,
         flavourSlug: s.customFlavour ? null : s.flavourSlug,
         customFlavour: s.customFlavour || null,
         fillingSlug: s.fillingSlug || null,
@@ -195,11 +220,14 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
         companyName: s.companyName || undefined,
         emirate: s.fulfilment === "delivery" ? s.emirate : undefined,
         area: s.area || undefined,
+        topperText: needsTopperText ? s.topperText || undefined : undefined,
       }),
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok) {
       track("cake_enquiry_submitted", { whatsappDelivered: d.whatsappDelivered });
+      if (chat && d.makerChat) chat.location.href = d.makerChat;
+      else chat?.close();
       try {
         localStorage.removeItem(KEY);
       } catch {
@@ -207,44 +235,82 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
       }
       router.push(`/custom-cake/${d.token}`);
     } else {
+      chat?.close();
       setSending(false);
       setErr(d.error === "date_too_early" ? `The earliest possible date is ${d.earliest}.` : "Please check the highlighted details and try again.");
     }
   };
 
-  const steps = ar ? ["الوصف", "الكيك", "التفاصيل", "التسليم", "بياناتك"] : ["Describe", "Your cake", "Details", "Delivery", "You"];
+  const steps = ar ? ["الوصف", "الكيك", "التصميم", "التسليم", "بياناتك"] : ["Describe", "Your cake", "Design", "Delivery", "You"];
   const valid = [
-    s.description.trim().length > 5 || s.images.length > 0,
+    Boolean(s.occasion) && (s.description.trim().length > 5 || s.images.length > 0),
     Boolean(s.sizeSlug && (s.flavourSlug || s.customFlavour)),
-    true,
+    !needsTopperText || s.topperText.trim().length > 0,
     Boolean(s.date && !est?.tooEarly && (s.fulfilment === "pickup" || s.area)),
     Boolean(s.customerName && /\S+@\S+\.\S+/.test(s.email) && s.phone.length > 6 && s.consentShare && (s.customerType === "personal" || s.companyName)),
   ];
-  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm transition ${on ? "border-plum-700 bg-plum-700 text-logo-cream" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
-  const card = (on: boolean) => `rounded-2xl border p-4 text-start transition ${on ? "border-plum-700 ring-1 ring-plum-700" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
+  const nm = (list: Opt[], slug: string) => list.find((x) => x.slug === slug)?.name ?? "";
+  const size = cfg.sizes.find((z) => z.slug === s.sizeSlug);
+  const reviewRows = (
+    [
+      [ar ? "المناسبة" : "Occasion", s.occasion],
+      [ar ? "الوصف" : "Description", s.description.trim()],
+      [ar ? "النكهة" : "Flavour", s.customFlavour || nm(cfg.flavours, s.flavourSlug)],
+      [ar ? "الحشوة" : "Filling", nm(cfg.fillings, s.fillingSlug) || (ar ? "اقتراح صانع الكيك" : "Baker's suggestion")],
+      [ar ? "التشطيب" : "Finish", nm(cfg.finishes, s.finishSlug)],
+      [ar ? "الحجم" : "Size", size ? `${size.name} · ${ar ? "يكفي" : "serves"} ${size.servings}${s.tiers > 1 ? ` · ${s.tiers} ${ar ? "طبقات" : "tiers"}` : ""}` : ""],
+      [ar ? "الشكل" : "Shape", s.shape],
+      [ar ? "الألوان" : "Colours", s.colours.join("\n")],
+      [ar ? "الثيم" : "Theme", s.theme],
+      [ar ? "الكتابة" : "Writing", s.messageOnCake],
+      [ar ? "الإضافات" : "Add-ons", cfg.addons.filter((a) => s.addons.includes(a.slug)).map((a) => a.name).join("\n")],
+      [ar ? "نص التوبر" : "Topper text", needsTopperText ? s.topperText : ""],
+      [ar ? "غذائي" : "Dietary", [...s.dietary, s.allergenNotes].filter(Boolean).join(", ")],
+      [ar ? "التسليم" : s.fulfilment === "pickup" ? "Pickup" : "Delivery", [s.fulfilment === "pickup" ? (ar ? "استلام" : "From our studio") : `${s.area}, ${s.emirate.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`, `${s.date} · ${s.slotLabel}`].join("\n")],
+      [ar ? "الميزانية" : "Budget", s.budget],
+      [ar ? "الاسم" : "Name", `${s.customerName}${s.customerType === "company" && s.companyName ? ` (${s.companyName}${s.needsInvoice ? ", invoice needed" : ""})` : ""}`],
+      [ar ? "التواصل" : "Contact", `${s.phone}\n${s.email}`],
+    ] as [string, string][]
+  ).filter(([, x]) => x);
+  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm transition ${on ? "border-olive-800 bg-olive-800 text-logo-cream" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
+  const card = (on: boolean) => `rounded-xl border p-4 text-start transition ${on ? "border-olive-800 ring-1 ring-olive-800" : "border-cream-300 bg-[#fffdf8] hover:border-brass-500"}`;
+  const sevenDayNote = ar ? "تُطلب جميع الكيكات المخصّصة قبل 7 أيام على الأقل." : "All custom cakes need to be ordered at least 7 days in advance.";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
       <div>
+        <p className="mb-6 rounded-xl border border-brass-300/60 bg-[#fffdf8] px-4 py-3 text-sm text-olive-900">📅 {sevenDayNote}</p>
         <ol className="mb-8 flex gap-2" aria-label="Progress">
           {steps.map((label, i) => (
             <li key={label} className="flex-1">
               <button onClick={() => (i <= step || valid.slice(0, i).every(Boolean)) && setStep(i)} className="w-full text-start" aria-current={i === step ? "step" : undefined}>
-                <span className={`block h-1 rounded-full ${i <= step ? "bg-plum-700" : "bg-cream-300"}`} />
-                <span className={`mt-2 block text-[0.7rem] uppercase tracking-[0.14em] ${i === step ? "text-plum-700" : "text-muted"}`}>{label}</span>
+                <span className={`block h-1 rounded-full ${i <= step ? "bg-olive-800" : "bg-cream-300"}`} />
+                <span className={`mt-2 block text-[0.7rem] uppercase tracking-[0.14em] ${i === step ? "text-olive-800" : "text-muted"}`}>{label}</span>
               </button>
             </li>
           ))}
         </ol>
 
         {step === 0 && (
-          <section className="grid gap-5">
+          <section className="grid gap-6">
             <h2 className="text-3xl">{ar ? "صف كيكة أحلامك" : "Describe your cake"}</h2>
+            <div>
+              <span className="label">
+                {ar ? "ما المناسبة؟" : "What's the occasion?"} <span className="text-plum-600">*</span>
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {OCCASIONS.map((o) => (
+                  <button key={o} className={chip(s.occasion === o)} onClick={() => set("occasion", o)} aria-pressed={s.occasion === o}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label>
               <span className="label">{ar ? "بكلماتك" : "In your own words"}</span>
-              <textarea className="field" rows={6} value={s.description} onChange={(e) => set("description", e.target.value)} placeholder={ar ? "مثال: كيك من طبقتين بألوان البرقوقي والذهبي مع زهور طبيعية…" : "e.g. A two-tier cake in plum and gold with fresh roses, for my mother's 60th…"} />
+              <textarea className="field" rows={5} value={s.description} onChange={(e) => set("description", e.target.value)} placeholder={ar ? "مثال: كيك من طبقتين بألوان البرقوقي والذهبي مع زهور طبيعية…" : "e.g. A two-tier cake in plum and gold with fresh roses, for my mother's 60th…"} />
             </label>
-            <button type="button" onClick={dictate} className="self-start text-sm text-plum-700 underline underline-offset-4">
+            <button type="button" onClick={dictate} className="self-start text-sm text-olive-800 underline underline-offset-4">
               {listening ? "…" : ar ? "🎙 إملاء صوتي" : "🎙 Dictate instead"}
             </button>
             <div>
@@ -273,23 +339,13 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
 
         {step === 1 && (
           <section className="grid gap-7">
-            <h2 className="text-3xl">{ar ? "اختر التفاصيل" : "Choose the details"}</h2>
-            <div>
-              <span className="label">{ar ? "المناسبة" : "Occasion"}</span>
-              <div className="flex flex-wrap gap-2">
-                {OCCASIONS.map((o) => (
-                  <button key={o} className={chip(s.occasion === o)} onClick={() => set("occasion", o)} aria-pressed={s.occasion === o}>
-                    {o}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <h2 className="text-3xl">{ar ? "اختر الكيك" : "Choose your cake"}</h2>
             <div>
               <span className="label">{ar ? "النكهة" : "Flavour"}</span>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {cfg.flavours.map((f) => (
                   <button key={f.slug} className={card(!s.customFlavour && s.flavourSlug === f.slug)} onClick={() => setS((x) => ({ ...x, flavourSlug: f.slug, customFlavour: "" }))}>
-                    <span className="font-display text-lg text-plum-700">{f.name}</span>
+                    <span className="font-display text-lg text-olive-800">{f.name}</span>
                     {f.extra && <span className="block text-xs text-muted">{f.extra}</span>}
                   </button>
                 ))}
@@ -303,7 +359,7 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
               <label>
                 <span className="label">{ar ? "الحشوة" : "Filling"}</span>
                 <select className="field" value={s.fillingSlug} onChange={(e) => set("fillingSlug", e.target.value)}>
-                  <option value="">{ar ? "اقتراح صانع الكيك" : "Cake maker's suggestion"}</option>
+                  <option value="">{ar ? "اقتراح صانع الكيك" : "Baker's suggestion"}</option>
                   {cfg.fillings.map((f) => (
                     <option key={f.slug} value={f.slug}>
                       {f.name}
@@ -329,19 +385,19 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {cfg.sizes.map((z) => (
                   <button key={z.slug} className={card(s.sizeSlug === z.slug)} onClick={() => set("sizeSlug", z.slug)}>
-                    <span className="font-display text-xl text-plum-700">{z.name}</span>
+                    <span className="font-display text-xl text-olive-800">{z.name}</span>
                     <span className="block text-xs text-muted">{ar ? `يكفي ${z.servings}` : `Serves ${z.servings}`}</span>
                   </button>
                 ))}
               </div>
-              <label className="mt-3 flex items-center gap-3 text-sm">
-                {ar ? "عدد الطبقات" : "Tiers"}
-                <select className="field !min-h-9 !w-auto !py-1" value={s.tiers} onChange={(e) => set("tiers", Number(e.target.value))}>
-                  {[1, 2, 3, 4].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="mt-4 flex items-center gap-3 text-sm">
+                <span className="label !mb-0">{ar ? "عدد الطبقات" : "Tiers"}</span>
+                {[1, 2, 3, 4].map((n) => (
+                  <button key={n} className={chip(s.tiers === n)} onClick={() => set("tiers", n)} aria-pressed={s.tiers === n}>
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
         )}
@@ -353,25 +409,31 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
               <span className="label">{ar ? "الشكل" : "Shape"}</span>
               <div className="flex flex-wrap gap-2">
                 {SHAPES.map((o) => (
-                  <button key={o} className={chip(s.shape === o)} onClick={() => set("shape", o)}>
+                  <button key={o} className={chip(s.shape === o)} onClick={() => set("shape", o)} aria-pressed={s.shape === o}>
                     {o}
                   </button>
                 ))}
               </div>
             </div>
+
             <div>
-              <span className="label">{ar ? "لوحة الألوان" : "Colour palette"}</span>
-              <div className="flex flex-wrap gap-3">
-                {SWATCHES.map(([name, hex]) => (
-                  <button key={name} onClick={() => toggle("colours", name)} className="flex flex-col items-center gap-1 text-[0.7rem] text-muted" aria-pressed={s.colours.includes(name)}>
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-full border ${s.colours.includes(name) ? "ring-2 ring-plum-700 ring-offset-2" : "border-cream-300"}`} style={{ background: hex }}>
-                      {s.colours.includes(name) && <CheckIcon size={16} className={["Cream", "Ivory", "Blush", "Peach"].includes(name) ? "text-plum-700" : "text-logo-cream"} />}
-                    </span>
-                    {name}
-                  </button>
+              <span className="label">{ar ? "ألوان الكيك" : "Cake colours"}</span>
+              <div className="flex flex-wrap items-center gap-3">
+                {s.colours.map((c) => (
+                  <span key={c} className="flex items-center gap-2 rounded-full border border-cream-300 bg-[#fffdf8] py-1 ps-1 pe-2 text-sm">
+                    <span className="h-7 w-7 rounded-full border border-cream-300" style={{ background: colourHex(c) ?? "#fff" }} />
+                    {c.replace(/\s*\(#[0-9a-f]{6}\)/i, "")}
+                    <button onClick={() => toggle("colours", c)} aria-label={`Remove ${c}`} className="rounded-full p-0.5 hover:bg-cream-100">
+                      <CloseIcon size={12} />
+                    </button>
+                  </span>
                 ))}
+                <button className="btn btn-outline !min-h-10 !px-5 text-olive-800" onClick={() => setColourPop(true)}>
+                  🎨 {s.colours.length ? (ar ? "إضافة ألوان" : "Add colours") : ar ? "اختر الألوان" : "Choose colours"}
+                </button>
               </div>
             </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <label>
                 <span className="label">{ar ? "الثيم" : "Theme"}</span>
@@ -382,16 +444,45 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
                 <input className="field" maxLength={60} value={s.messageOnCake} onChange={(e) => set("messageOnCake", e.target.value)} />
               </label>
             </div>
+
             <div>
-              <span className="label">{ar ? "إضافات" : "Toppers, prints & décor"}</span>
+              <span className="label">{ar ? "التوبر والشموع والفواكه" : "Toppers, candles & fruit"}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {chosenExtras.map((a) => (
+                  <span key={a.slug} className="flex items-center gap-2 rounded-full border border-olive-800 bg-olive-800 py-2 ps-4 pe-2 text-sm text-logo-cream">
+                    {a.name} <span className="opacity-70">+{a.extra}</span>
+                    <button onClick={() => toggle("addons", a.slug)} aria-label={`Remove ${a.name}`} className="rounded-full p-0.5 hover:bg-white/10">
+                      <CloseIcon size={12} />
+                    </button>
+                  </span>
+                ))}
+                {CATALOGUE.map((g) => (
+                  <button key={g} className="btn btn-outline !min-h-10 !px-5 text-olive-800" onClick={() => setExtrasPop(g)}>
+                    {ar ? `تصفّح ${GROUP_LABEL[g][1]}` : `Browse ${GROUP_LABEL[g][0].toLowerCase()}`}
+                  </button>
+                ))}
+              </div>
+              {needsTopperText && (
+                <label className="mt-3 block max-w-sm">
+                  <span className="label">
+                    {ar ? "النص على التوبر" : "Text for your topper"} <span className="text-plum-600">*</span>
+                  </span>
+                  <input className="field" maxLength={30} value={s.topperText} onChange={(e) => set("topperText", e.target.value)} placeholder={s.addons.includes("topper-number") ? "e.g. 30" : "e.g. Layla"} />
+                </label>
+              )}
+            </div>
+
+            <div>
+              <span className="label">{ar ? "زينة إضافية" : "Prints & décor"}</span>
               <div className="flex flex-wrap gap-2">
-                {cfg.addons.map((a) => (
+                {decor.map((a) => (
                   <button key={a.slug} className={chip(s.addons.includes(a.slug))} onClick={() => toggle("addons", a.slug)} aria-pressed={s.addons.includes(a.slug)}>
                     {a.name} {a.extra && <span className="opacity-70">+{a.extra}</span>}
                   </button>
                 ))}
               </div>
             </div>
+
             <div>
               <span className="label">{ar ? "احتياجات غذائية" : "Dietary needs"}</span>
               <div className="flex flex-wrap gap-2">
@@ -401,10 +492,9 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-muted">{ar ? "تُؤكَّد مع صانع الكيك حيث يمكن تحقيقها فعلًا." : "Confirmed with our cake maker only where genuinely possible."}</p>
               <label className="mt-3 block">
-                <span className="label">{ar ? "ملاحظات الحساسية" : "Allergen notes"}</span>
-                <input className="field" value={s.allergenNotes} onChange={(e) => set("allergenNotes", e.target.value)} />
+                <span className="label">{ar ? "حساسيات أخرى" : "Any other allergies"}</span>
+                <input className="field" value={s.allergenNotes} onChange={(e) => set("allergenNotes", e.target.value)} placeholder="e.g. sesame, strawberries" />
               </label>
             </div>
           </section>
@@ -413,12 +503,23 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
         {step === 3 && (
           <section className="grid gap-6">
             <h2 className="text-3xl">{ar ? "التوصيل أو الاستلام" : "Delivery or pickup"}</h2>
-            <div className="flex gap-2">
-              {(["delivery", "pickup"] as const).map((f) => (
-                <button key={f} className={chip(s.fulfilment === f)} onClick={() => set("fulfilment", f)}>
-                  {f === "delivery" ? (ar ? "توصيل" : "Delivery") : ar ? "استلام" : "Pickup"}
-                </button>
-              ))}
+            <div>
+              <div className="flex gap-2">
+                {(["delivery", "pickup"] as const).map((f) => (
+                  <button key={f} className={chip(s.fulfilment === f)} onClick={() => set("fulfilment", f)} aria-pressed={s.fulfilment === f}>
+                    {f === "delivery" ? (ar ? "توصيل" : "Delivery") : ar ? "استلام من الاستوديو" : "Pickup from our studio"}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">
+                {s.fulfilment === "delivery"
+                  ? ar
+                    ? "تُضاف رسوم توصيل حسب الموقع، ويؤكّدها صانع الكيك."
+                    : "Additional delivery charges apply depending on your location — confirmed by our baker."
+                  : ar
+                    ? "مجاني — نرسل لك العنوان ووقت الاستلام عبر واتساب."
+                    : "No charge — we'll send the studio address and pickup time on WhatsApp."}
+              </p>
             </div>
             {s.fulfilment === "delivery" && (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -441,10 +542,13 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
               <label>
                 <span className="label">{ar ? "التاريخ" : "Date"}</span>
                 <input type="date" className="field" min={est?.earliest} value={s.date} onChange={(e) => set("date", e.target.value)} aria-invalid={est?.tooEarly} />
-                {est && <span className="mt-1 block text-xs text-olive-800">{ar ? `أقرب موعد متاح: ${est.earliest}` : `Earliest available: ${est.earliest}`}</span>}
+                <span className="mt-1 block text-xs text-olive-800">
+                  {sevenDayNote}
+                  {est && (ar ? ` أقرب موعد: ${est.earliest}` : ` Earliest: ${est.earliest}.`)}
+                </span>
               </label>
               <label>
-                <span className="label">{ar ? "الفترة" : "Time window"}</span>
+                <span className="label">{s.fulfilment === "pickup" ? (ar ? "وقت الاستلام" : "Pickup window") : ar ? "فترة التوصيل" : "Delivery window"}</span>
                 <select className="field" value={s.slotLabel} onChange={(e) => set("slotLabel", e.target.value)}>
                   <option>10:00 – 14:00</option>
                   <option>14:00 – 18:00</option>
@@ -503,14 +607,19 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
             <label className="flex items-start gap-2 rounded-xl bg-cream-100 p-4 text-sm">
               <input type="checkbox" className="mt-1 accent-olive-700" checked={s.consentShare} onChange={(e) => set("consentShare", e.target.checked)} />
               {ar
-                ? "أوافق على مشاركة بياناتي وصوري مع صانع الكيك لدى مونارك عبر واتساب للرد على طلبي."
-                : "I agree that my details and photos will be shared with Monarch's cake maker via WhatsApp so they can respond to my enquiry."}
+                ? "أوافق على مشاركة بياناتي وصوري مع صانع الكيك لدى مونارا عبر واتساب للرد على طلبي."
+                : "I agree that my details and photos will be shared with Monàra's baker via WhatsApp so they can respond to my enquiry."}
             </label>
+            <p className="text-xs leading-relaxed text-muted">
+              {ar
+                ? "اضغط تأكيد لرؤية بطاقة كيكتك بكل التفاصيل، ثم عدّلها أو أرسلها إلى صانع الكيك عبر واتساب."
+                : "Press confirm to see your cake card with every detail. You can edit it, or send it to our baker on WhatsApp."}
+            </p>
           </section>
         )}
 
         {err && (
-          <p className="mt-5 rounded-xl bg-plum-100 p-3 text-sm text-plum-800" role="alert">
+          <p className="mt-5 rounded-xl bg-olive-100 p-3 text-sm text-olive-900" role="alert">
             {err}
           </p>
         )}
@@ -527,37 +636,274 @@ export function CakeEnquiryForm({ cfg, prefill }: { cfg: CakeFormConfig; prefill
               {ar ? "متابعة" : "Continue"}
             </button>
           ) : (
-            <button className="btn btn-plum" disabled={!valid.every(Boolean) || sending} onClick={submit}>
-              {sending ? "…" : ar ? "أرسل الطلب" : "Send enquiry"}
+            <button className="btn btn-primary" disabled={!valid.every(Boolean)} onClick={() => setReview(true)}>
+              {ar ? "تأكيد" : "Confirm"}
             </button>
           )}
         </div>
       </div>
 
-      <aside className="h-fit rounded-[22px] bg-cream-100 p-6 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-live="polite">
-        <p className="eyebrow text-brass-600">{ar ? "تقدير مبدئي" : "Estimated price"}</p>
-        <p className="mt-3 font-display text-4xl text-plum-700">{est ? `${formatAED(est.minFils, locale)} – ${formatAED(est.maxFils, locale)}` : "…"}</p>
-        <p className="mt-2 text-xs leading-relaxed text-muted">
-          {ar ? "تقدير فقط، يخضع لتأكيد صانع الكيك. لا يتم تحصيل أي مبلغ قبل موافقتك." : "An estimate only, subject to confirmation by our cake maker. Nothing is charged until you approve the final design and price."}
-        </p>
-        {est && (
-          <dl className="mt-5 grid gap-2 border-t border-cream-300 pt-4 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted">{ar ? "يكفي" : "Serves"}</dt>
-              <dd>{est.servings}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted">{ar ? "أقرب موعد" : "Earliest date"}</dt>
-              <dd>{est.earliest}</dd>
-            </div>
-            {est.rush && <p className="text-xs text-plum-700">{ar ? "طلب عاجل — قد تُضاف رسوم." : "Rush order — a rush fee is included in the estimate."}</p>}
-          </dl>
-        )}
-        <div className="mt-6">
-          <AskWhatsApp className="btn btn-outline w-full text-olive-800" label={ar ? "اسأل عن الكيك" : "Ask our cake studio"} />
+      <aside className="grid h-fit gap-4 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-live="polite">
+        {/* Live preview */}
+        <div className="overflow-hidden rounded-xl border border-cream-300 bg-[radial-gradient(ellipse_at_top,#fffdf8,#efe6d3)]">
+          <div className="flex items-center justify-between px-5 pt-4">
+            <p className="eyebrow text-brass-600">{ar ? "معاينة كيكتك" : "Your cake preview"}</p>
+            <span className="text-[0.65rem] uppercase tracking-[0.14em] text-muted">{ar ? "رسم تقريبي" : "Sketch"}</span>
+          </div>
+          <div className="mx-auto max-w-[300px] px-4 pb-2" dangerouslySetInnerHTML={{ __html: visual }} role="img" aria-label={ar ? "معاينة تقريبية للكيك" : "Approximate preview of your cake"} />
         </div>
+
+        {/* Starting price */}
+        <div className="rounded-xl bg-cream-100 p-6">
+          <p className="eyebrow text-brass-600">{ar ? "السعر يبدأ من" : "Starting price"}</p>
+          <p className="mt-2 font-display text-4xl text-olive-800">{est ? `${ar ? "من" : "From"} ${formatAED(est.startFils, locale)}` : "…"}</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            {ar
+              ? "مجموع أسعارنا القياسية لاختياراتك. تُضاف رسوم التصميم وأي متطلبات إضافية، ويؤكّدها صانع الكيك بعد إرسال طلبك."
+              : "Our standard prices for your choices, added up. Charges for the design and any additional requirements are added on top and confirmed by our baker after you send your enquiry."}
+          </p>
+          {est && (
+            <dl className="mt-4 grid gap-2 border-t border-cream-300 pt-4 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted">{ar ? "يكفي" : "Serves"}</dt>
+                <dd>{est.servings}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted">{ar ? "أقرب موعد" : "Earliest date"}</dt>
+                <dd>{est.earliest}</dd>
+              </div>
+              {s.fulfilment === "delivery" && <p className="text-xs text-muted">{ar ? "التوصيل غير مشمول — تُضاف رسوم حسب الموقع." : "Delivery not included — charged by location."}</p>}
+            </dl>
+          )}
+        </div>
+
+        {/* Baker confirmation disclaimer */}
+        <div className="rounded-xl border border-plum-200 bg-plum-100/60 p-4 text-xs leading-relaxed text-plum-800">
+          <p className="font-medium">{ar ? "تأكيد صانع الكيك" : "Baker confirmation"}</p>
+          <p className="mt-1">
+            {ar
+              ? "يؤكّد صانع الكيك إمكانية تنفيذ الكيك كما وصفته بعد إرسال الطلب، وستصلك الموافقة عبر واتساب خلال يومين."
+              : "Whether your cake can be made exactly as described is confirmed by our baker after your enquiry is sent. You'll receive that confirmation on WhatsApp within 2 days."}
+          </p>
+        </div>
+        <AskWhatsApp className="btn btn-outline w-full text-olive-800" label={ar ? "اسأل عن الكيك" : "Ask our cake studio"} />
       </aside>
+
+      {colourPop && <ColourPicker selected={s.colours} onToggle={(c) => toggle("colours", c)} onClose={() => setColourPop(false)} ar={ar} />}
+      {extrasPop && (
+        <Modal
+          title={ar ? "التوبر والشموع والفواكه" : "Toppers, candles & fruit"}
+          onClose={() => setExtrasPop(null)}
+          footer={
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-muted">{ar ? "توبر واحد لكل كيك · يمكن الجمع بين الشموع والفواكه" : "One topper per cake · candles and fruit can be combined"}</span>
+              <button className="btn btn-primary" onClick={() => setExtrasPop(null)}>
+                {ar ? "تم" : "Done"}
+              </button>
+            </div>
+          }
+        >
+          <AddonCatalogue groups={CATALOGUE} options={cfg.addons.map((a) => ({ slug: a.slug, name: a.name, priceFils: a.priceFils ?? 0 }))} selected={s.addons} onToggle={toggleExtra} locale={locale} start={extrasPop} topperText={s.topperText} onTopperText={(x) => set("topperText", x)} />
+        </Modal>
+      )}
+      {review && <ReviewCard rows={reviewRows} visual={visual} images={s.images.map((im) => im.url)} price={est ? `${ar ? "من" : "From"} ${formatAED(est.startFils, locale)}` : "…"} sending={sending} error={err} onEdit={() => setReview(false)} onSend={submit} ar={ar} />}
     </div>
+  );
+}
+
+function rgbToHex(r: number, g: number, b: number) {
+  return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+function hsvToHex(h: number, sat: number, v: number) {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1))) * 255;
+  };
+  return rgbToHex(f(5), f(3), f(1));
+}
+function hexToHsv(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, max ? d / max : 0, max];
+}
+/** Closest plain-English name, so the baker gets "Dusty rose (#C98B8B)" and not only a code. */
+function colourName(hex: string) {
+  const c = parseInt(hex.slice(1), 16);
+  const dist = (o: string) => {
+    const x = parseInt(o.slice(1), 16);
+    return ((c >> 16) - (x >> 16)) ** 2 + (((c >> 8) & 255) - ((x >> 8) & 255)) ** 2 + ((c & 255) - (x & 255)) ** 2;
+  };
+  return NAMES.reduce((a, b) => (dist(b[1]) < dist(a[1]) ? b : a))[0];
+}
+
+/** Free colour picker: shade square + hue bar + lighter/darker strip + hex code. Any colour can be chosen. */
+function ColourPicker({ selected, onToggle, onClose, ar }: { selected: string[]; onToggle: (c: string) => void; onClose: () => void; ar: boolean }) {
+  const [[h, sat, v], setHsv] = useState<[number, number, number]>(() => hexToHsv("#C98B8B"));
+  const hex = hsvToHex(h, sat, v);
+  const [typed, setTyped] = useState(hex);
+  useEffect(() => setTyped(hex), [hex]);
+  const value = `${colourName(hex)} (${hex})`;
+  const pick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    setHsv(([hh]) => [hh, x, 1 - y]);
+  };
+  const shades = [0.25, 0.4, 0.55, 0.7, 0.85, 1].map((k) => hsvToHex(h, Math.max(sat, 0.15), k)).concat([0.75, 0.5, 0.3, 0.15].map((k) => hsvToHex(h, sat * k, 1)));
+  return (
+    <Modal
+      title={ar ? "اختر ألوان الكيك" : "Pick your cake colours"}
+      onClose={onClose}
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted">{ar ? `${selected.length} مختارة` : `${selected.length} selected`}</span>
+          <button className="btn btn-primary" onClick={onClose}>
+            {ar ? "تم" : "Done"}
+          </button>
+        </div>
+      }
+    >
+      <p className="mb-4 text-sm text-muted">{ar ? "اسحب لاختيار أي لون ودرجة، ثم أضفه. يستخدم الأول للطبقة السفلى." : "Drag to find any colour and shade, then add it. The first colour is used for the bottom tier in the preview."}</p>
+      <div className="grid gap-6 sm:grid-cols-[1fr_220px]" dir="ltr">
+        <div>
+          <div
+            className="relative h-56 w-full cursor-crosshair touch-none rounded-lg"
+            style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${h} 100% 50%))` }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              pick(e);
+            }}
+            onPointerMove={(e) => e.buttons > 0 && pick(e)}
+            role="slider"
+            tabIndex={0}
+            aria-label={ar ? "الدرجة" : "Shade"}
+            aria-valuenow={Math.round(sat * 100)}
+            aria-valuetext={hex}
+            onKeyDown={(e) => {
+              const d = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] }[e.key];
+              if (!d) return;
+              e.preventDefault();
+              setHsv(([hh, a, b]) => [hh, Math.max(0, Math.min(1, a + d[0])), Math.max(0, Math.min(1, b + d[1]))]);
+            }}
+          >
+            <span className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,.4)]" style={{ left: `${sat * 100}%`, top: `${(1 - v) * 100}%`, background: hex }} />
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={359}
+            value={Math.round(h)}
+            onChange={(e) => setHsv(([, a, b]) => [Number(e.target.value), a, b])}
+            aria-label={ar ? "اللون" : "Colour"}
+            className="mt-4 h-4 w-full cursor-pointer appearance-none rounded-full [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,.45)]"
+            style={{ background: "linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)" }}
+          />
+          <p className="mt-4 text-xs text-muted">{ar ? "أفتح / أغمق" : "Lighter / darker shades"}</p>
+          <div className="mt-2 grid grid-cols-10 gap-1.5">
+            {shades.map((c, n) => (
+              <button key={n} type="button" onClick={() => setHsv(hexToHsv(c))} className="h-8 rounded border border-black/10" style={{ background: c }} aria-label={c} />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="h-24 rounded-lg border border-cream-300" style={{ background: hex }} />
+          <p className="text-sm">{colourName(hex)}</p>
+          <label>
+            <span className="label">{ar ? "رمز اللون" : "Colour code"}</span>
+            <input
+              className="field font-mono"
+              value={typed}
+              maxLength={7}
+              onChange={(e) => {
+                const x = e.target.value.toUpperCase();
+                setTyped(x);
+                if (/^#[0-9A-F]{6}$/.test(x)) setHsv(hexToHsv(x));
+              }}
+            />
+          </label>
+          <button className="btn btn-primary" disabled={selected.includes(value) || selected.length >= 8} onClick={() => onToggle(value)}>
+            <PlusIcon size={16} /> {ar ? "أضف هذا اللون" : "Add this colour"}
+          </button>
+        </div>
+      </div>
+      {selected.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-cream-200 pt-5">
+          {selected.map((c) => (
+            <button key={c} onClick={() => onToggle(c)} className="flex items-center gap-2 rounded-full border border-cream-300 bg-[#fffdf8] py-1 pe-3 ps-1 text-sm" aria-label={`Remove ${c}`}>
+              <span className="h-7 w-7 rounded-full border border-cream-300" style={{ background: colourHex(c) ?? "#fff" }} />
+              {c.replace(/\s*\(#[0-9a-f]{6}\)/i, "")} <CloseIcon size={12} />
+            </button>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** Everything the customer chose, on one card, before anything is sent. */
+function ReviewCard({ rows, visual, images, price, sending, error, onEdit, onSend, ar }: { rows: [string, string][]; visual: string; images: string[]; price: string; sending: boolean; error: string | null; onEdit: () => void; onSend: () => void; ar: boolean }) {
+  return (
+    <Modal
+      title={ar ? "بطاقة كيكتك" : "Your cake card"}
+      onClose={() => !sending && onEdit()}
+      footer={
+        <div>
+          {error && (
+            <p className="mb-3 bg-olive-100 p-3 text-sm text-olive-900" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button className="btn btn-outline text-olive-800" onClick={onEdit} disabled={sending}>
+              {ar ? "تعديل التفاصيل" : "Edit details"}
+            </button>
+            <button className="btn btn-primary" onClick={onSend} disabled={sending}>
+              {sending ? "…" : ar ? "تأكيد وإرسال عبر واتساب" : "Confirm & send on WhatsApp"}
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <div className="border border-brass-300 bg-[#fffdf8]">
+        <div className="bg-olive-700 py-5 text-center text-logo-cream">
+          <p className="font-display text-2xl tracking-[0.2em]">MONÀRA</p>
+          <p className="mt-1 text-[0.65rem] uppercase tracking-[0.3em]">{ar ? "طلب كيك" : "Cake enquiry card"}</p>
+        </div>
+        <div className="grid gap-6 p-5 sm:grid-cols-[220px_1fr] sm:p-7">
+          <div>
+            <div className="rounded-lg bg-[radial-gradient(ellipse_at_top,#fffdf8,#efe6d3)] p-3" dangerouslySetInnerHTML={{ __html: visual }} role="img" aria-label={ar ? "رسم الكيك" : "Sketch of your cake"} />
+            <p className="mt-4 text-xs uppercase tracking-[0.14em] text-muted">{ar ? "السعر يبدأ من" : "Starting price"}</p>
+            <p className="font-display text-3xl text-olive-800">{price}</p>
+            <p className="mt-1 text-xs text-muted">{ar ? "قبل رسوم التصميم" : "Before design charges"}</p>
+          </div>
+          <dl className="grid content-start gap-2.5 text-sm">
+            {rows.map(([k, val]) => (
+              <div key={k} className="grid grid-cols-[118px_1fr] gap-3 border-b border-cream-200 pb-2.5 last:border-0">
+                <dt className="text-xs uppercase tracking-[0.1em] text-muted">{k}</dt>
+                <dd className="whitespace-pre-line break-words">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {images.length > 0 && (
+          <div className="border-t border-cream-200 p-5 sm:p-7">
+            <p className="mb-3 text-xs uppercase tracking-[0.14em] text-muted">{ar ? "صورك الملهمة" : "Your inspiration images"}</p>
+            <div className="grid grid-cols-3 gap-3">
+              {images.map((u) => (
+                <div key={u} className="relative aspect-square overflow-hidden rounded-lg">
+                  <Image src={u} alt="" fill sizes="220px" className="object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 }
 

@@ -7,7 +7,6 @@ import type { BusinessHours } from "@/lib/hours";
 export interface SiteConfig {
   contact: ContactSettings;
   hours: BusinessHours;
-  conciergeName: string;
   demoMode: boolean;
   siteUrl: string;
 }

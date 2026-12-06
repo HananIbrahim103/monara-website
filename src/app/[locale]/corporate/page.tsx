@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { listProducts, pick } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
+import { Banner } from "@/components/ui/Banner";
 import { Container, SectionHeading } from "@/components/ui/Section";
 import { Ornament } from "@/components/brand/Wordmark";
 import { Reveal } from "@/components/ui/Reveal";
@@ -47,21 +48,20 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
 
   return (
     <>
-      <section className="velvet-olive on-dark">
-        <Container className="grid items-center gap-10 py-20 lg:grid-cols-[1.2fr_1fr] lg:py-28">
+      <Banner title={t("corporate.title")} />
+      <section>
+        <Container className="grid items-center gap-10 pt-14 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="eyebrow text-brass-200">{t("corporate.eyebrow")}</p>
-            <h1 className="mt-5 text-[2.6rem] leading-[1.05] !text-logo-cream sm:text-6xl">{t("corporate.title")}</h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-logo-cream/85">{t("corporate.lead")}</p>
+            <p className="max-w-xl text-lg leading-relaxed text-muted">{t("corporate.lead")}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/corporate/quote" className="btn btn-cream">
+              <Link href="/corporate/quote" className="btn btn-primary">
                 {t("nav.requestQuote")}
               </Link>
-              <AskWhatsApp className="btn btn-outline text-logo-cream" label={t("contact.corporateDesk")} />
+              <AskWhatsApp className="btn btn-outline text-olive-800" label={t("contact.corporateDesk")} />
             </div>
-            <p className="mt-6 text-sm text-logo-cream/70">{s.contact.serviceArea}</p>
+            <p className="mt-6 text-sm text-muted">{s.contact.serviceArea}</p>
           </div>
-          <ul className="grid gap-3 text-logo-cream">
+          <ul className="grid gap-3">
             {[
               [ReceiptIcon, procurement[1]],
               [TruckIcon, delivery[2][0]],
@@ -70,8 +70,8 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
             ].map(([Icon, label], i) => {
               const I = Icon as typeof ReceiptIcon;
               return (
-                <li key={i} className="flex items-center gap-4 rounded-2xl border border-logo-cream/20 bg-olive-900/30 p-5 backdrop-blur-sm">
-                  <I size={24} className="text-brass-200" /> <span className="font-display text-xl">{label as string}</span>
+                <li key={i} className="flex items-center gap-4 rounded-xl border border-cream-300 bg-[#fffdf8] p-5">
+                  <I size={24} className="text-brass-600" /> <span className="font-display text-xl">{label as string}</span>
                 </li>
               );
             })}
@@ -86,10 +86,10 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
             {collections.map((c, i) => (
               <Reveal key={c.id} delay={(i % 4) * 0.06}>
                 <Link href={`/collections/${c.slug}`} className="group block">
-                  <div className="zoom-img relative aspect-[4/5] overflow-hidden rounded-t-full bg-cream-100">
-                    {colImgs[i]?.url4x5 ? <Image src={colImgs[i]!.url4x5!} alt="" fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" /> : <div className="velvet-plum absolute inset-0" />}
+                  <div className="zoom-img relative aspect-[4/5] overflow-hidden rounded-xl bg-cream-100">
+                    {colImgs[i]?.url4x5 ? <Image src={colImgs[i]!.url4x5!} alt="" fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" /> : <div className="velvet-olive absolute inset-0" />}
                   </div>
-                  <p className="mt-4 font-display text-2xl text-plum-700">{pick(c, "name", locale)}</p>
+                  <p className="mt-4 font-display text-2xl text-olive-800">{pick(c, "name", locale)}</p>
                   <p className="mt-1 text-sm text-muted">{pick(c, "description", locale)}</p>
                 </Link>
               </Reveal>
@@ -127,7 +127,7 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
             <dl className="mt-8 divide-y divide-cream-300 border-y border-cream-300">
               {moq.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-6 py-4">
-                  <dt className="font-display text-xl text-plum-700">{k}</dt>
+                  <dt className="font-display text-xl text-olive-800">{k}</dt>
                   <dd className="text-end text-sm text-muted">{v}</dd>
                 </div>
               ))}
@@ -139,8 +139,8 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
             <Ornament className="mt-4 h-3 w-24 text-brass-500" />
             <ul className="mt-8 grid grid-cols-2 gap-3">
               {branding.map((b, i) => (
-                <li key={b} className={`flex aspect-[5/3] flex-col justify-end rounded-2xl p-4 ${i % 3 === 0 ? "velvet-plum" : i % 3 === 1 ? "velvet-olive" : "bg-cream-200"}`}>
-                  <span className={`font-display text-lg ${i % 3 === 2 ? "text-plum-700" : "!text-logo-cream"}`}>{b}</span>
+                <li key={b} className={`flex aspect-[5/3] flex-col justify-end rounded-xl p-4 ${i % 3 === 0 ? "velvet-olive" : i % 3 === 1 ? "velvet-olive" : "bg-cream-200"}`}>
+                  <span className={`font-display text-lg ${i % 3 === 2 ? "text-olive-800" : "!text-logo-cream"}`}>{b}</span>
                 </li>
               ))}
             </ul>
@@ -154,9 +154,9 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
           <SectionHeading title={t("corporate.deliveryTitle")} />
           <div className="grid gap-5 md:grid-cols-3 lg:grid-cols-5">
             {delivery.map(([title, text]) => (
-              <div key={title} className="rounded-2xl border border-cream-300 bg-[#fffdf8] p-6">
+              <div key={title} className="rounded-xl border border-cream-300 bg-[#fffdf8] p-6">
                 <TruckIcon className="text-brass-600" />
-                <p className="mt-4 font-display text-xl text-plum-700">{title}</p>
+                <p className="mt-4 font-display text-xl text-olive-800">{title}</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
               </div>
             ))}
@@ -164,7 +164,7 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
         </Container>
       </section>
 
-      <section className="velvet-plum on-dark py-20" id="procurement">
+      <section className="velvet-olive on-dark py-20" id="procurement">
         <Container className="grid gap-12 lg:grid-cols-2">
           <div>
             <h2 className="text-4xl !text-logo-cream">{t("corporate.procurementTitle")}</h2>
@@ -210,7 +210,7 @@ export default async function CorporatePage({ params }: { params: Promise<{ loca
           {cases.length ? null : <p className="text-muted">{t("corporate.caseStudiesEmpty")}</p>}
           <div className="mt-10 flex justify-center gap-3">
             <LeafIcon className="text-olive-700" />
-            <Link href="/policies/sustainability" className="text-sm text-plum-700 underline underline-offset-4">
+            <Link href="/policies/sustainability" className="text-sm text-olive-800 underline underline-offset-4">
               {t("nav.sustainability")}
             </Link>
           </div>

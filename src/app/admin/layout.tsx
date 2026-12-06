@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fontVars } from "@/lib/fonts";
 import "../globals.css";
 
-export const metadata: Metadata = { title: { default: "Monarch Admin", template: "%s · Monarch Admin" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "Monàra Admin", template: "%s · Monàra Admin" }, robots: { index: false, follow: false } };
 
 export default function AdminRoot({ children }: { children: React.ReactNode }) {
   return (

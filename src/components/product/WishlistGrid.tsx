@@ -32,7 +32,7 @@ export function WishlistGrid() {
     <>
       {!shared && (
         <button
-          className="mt-6 inline-flex items-center gap-2 text-sm text-plum-700 underline underline-offset-4"
+          className="mt-6 inline-flex items-center gap-2 text-sm text-olive-800 underline underline-offset-4"
           onClick={async () => {
             await navigator.clipboard.writeText(`${location.origin}${location.pathname}?ids=${wishlist.join(",")}`);
             setCopied(true);

@@ -1,16 +1,19 @@
 {
   "meta": {
-    "title": "Monarch — Luxury Corporate Gifting, Hampers, Flowers & Cakes in the UAE",
+    "title": "Monàra — Luxury Corporate Gifting, Hampers, Flowers & Cakes in the UAE",
     "description": "Luxury corporate gifting, beautifully made in the UAE — curated hampers, fresh flowers and celebration cakes, delivered on time and branded with care.",
-    "brand": "Monarch",
+    "brand": "Monàra",
     "tagline": "Luxury Boutique"
   },
   "nav": {
+    "selectedForYou": "Selected for you",
+    "fromPrice": "From {price}",
+    "allOccasions": "All occasions",
     "corporate": "Corporate Gifting",
     "cakes": "Cakes",
     "flowers": "Flowers",
-    "hampers": "Hampers",
-    "bundles": "Bundles",
+    "hampers": "Gift Hampers",
+    "bundles": "Gift Sets",
     "custom": "Custom Orders",
     "occasions": "Occasions",
     "about": "About",
@@ -43,7 +46,15 @@
     "policies": "Policies",
     "faq": "FAQ",
     "sustainability": "Sustainability",
-    "track": "Track an order"
+    "track": "Track an order",
+    "chocolates": "Chocolates",
+    "buildBouquet": "Build a bouquet",
+    "buildBouquetDesc": "Pick your flowers, see your bouquet come to life.",
+    "bespokeHamper": "Bespoke hamper",
+    "shopReadymade": "Shop ready-made",
+    "customBuildCake": "Custom build cake",
+    "customBuildBouquet": "Custom build bouquet",
+    "customBuildHamper": "Custom build hamper"
   },
   "contact": {
     "button": "Contact",
@@ -62,15 +73,23 @@
     "askAboutGift": "Ask about this gift",
     "minimise": "Minimise contact bar",
     "expand": "Show contact options",
-    "waGeneral": "Hello Monarch, I'd like some help choosing a gift.",
-    "waProduct": "Hello Monarch, I have a question about “{name}”: {url}",
-    "waCorporate": "Hello Monarch, I'd like to discuss a corporate gifting order.",
-    "waCart": "Hello Monarch, I have a question about my basket before checking out.",
+    "waGeneral": "Hello Monàra, I'd like some help choosing a gift.",
+    "waProduct": "Hello Monàra, I have a question about “{name}”: {url}",
+    "waCorporate": "Hello Monàra, I'd like to discuss a corporate gifting order.",
+    "waCart": "Hello Monàra, I have a question about my basket before checking out.",
     "corporateDesk": "Corporate desk",
     "personalDesk": "Personal gifting",
     "placeholderNote": "Contact details shown are placeholders until confirmed."
   },
   "home": {
+    "heroTagline": "Love, in every little detail",
+    "exploreNow": "Explore now",
+    "corporateTitle": "Corporate gifting",
+    "corporateDiscover": "Discover",
+    "corporateExplore": "Explore corporate gifting",
+    "fromPriceShort": "From {price}",
+    "corporateCurated": "Curated to order — ask our team for this moment",
+    "reviewsTitle": "What our clients say",
     "heroEyebrow": "Luxury gifting concierge · UAE",
     "heroTitle": "Corporate gifting that makes every relationship feel considered.",
     "heroSubtitle": "Curated hampers, fresh flowers, and celebration cakes for clients, teams and VIP guests across the UAE.",
@@ -91,15 +110,15 @@
     "corporateSpotlightLead": "From a client's first meeting to a delegation's farewell, we curate, brand and deliver — so your gift says exactly what you meant.",
     "howItWorks": "How corporate gifting works",
     "step1": "Brief",
-    "step1d": "Tell us the occasion, budget, quantity and timing — or let our concierge guide you.",
+    "step1d": "Tell us the occasion, budget, quantity and timing — our gifting team will guide you.",
     "step2": "Approve",
     "step2d": "Review your curation, artwork and card message with a digital proof.",
     "step3": "Confirm",
     "step3d": "Share your delivery list — one office or hundreds of addresses.",
     "step4": "Proof & invoice",
     "step4d": "Receive a quotation, proforma and tax invoice for procurement.",
-    "step5": "Tracked delivery",
-    "step5d": "Every recipient tracked, with delivery confirmation where available.",
+    "step5": "Delivered with care",
+    "step5d": "Hand-delivered across the UAE on the date you choose.",
     "customTitle": "Made only for you",
     "customCakeTitle": "Custom cakes",
     "customCakeText": "Describe it, share inspiration, and receive an estimate in minutes. Our cake maker takes it from there.",
@@ -118,7 +137,10 @@
     "testimonials": "Kind words",
     "placeholderLabel": "Placeholder — not shown in production until approved",
     "galleryTitle": "From the studio",
-    "followUs": "Follow the studio"
+    "followUs": "Follow the studio",
+    "customBouquetTitle": "Custom flower arrangements",
+    "customBouquetText": "Pick your flowers stem by stem, choose a box, vase or wrap, and watch your bouquet come together.",
+    "customBouquetCta": "Build a bouquet"
   },
   "product": {
     "addToCart": "Add to basket",
@@ -140,7 +162,7 @@
     "personalise": "Personalise",
     "recipientName": "Recipient's name",
     "cardMessage": "Card message",
-    "cardMessageHelp": "Up to 250 characters. We'll print it on a Monarch card.",
+    "cardMessageHelp": "Up to 250 characters. We'll print it on a Monàra card.",
     "cardPreview": "Card preview",
     "ribbon": "Ribbon",
     "optional": "optional",
@@ -173,7 +195,9 @@
     "zoom": "Open image {n} of {total}",
     "previous": "Previous",
     "next": "Next",
-    "closeGallery": "Close gallery"
+    "closeGallery": "Close gallery",
+    "customisable": "Customisable",
+    "notCustomisable": "Not customisable"
   },
   "deliveryBlock": {
     "title": "Delivery",
@@ -275,7 +299,7 @@
     "emailSent": "A confirmation has been sent to {email}.",
     "status": "Status",
     "track": "Track your order",
-    "createAccount": "Create an account to track orders and save recipients",
+    "createAccount": "Create an account to save recipients and reorder",
     "statuses": {
       "pending_payment": "Awaiting payment",
       "received": "Received",
@@ -299,7 +323,7 @@
     "occasion": "Occasion",
     "dietary": "Dietary",
     "sort": "Sort",
-    "sortFeatured": "Featured",
+    "sortFeatured": "Relevant",
     "sortPriceAsc": "Price: low to high",
     "sortPriceDesc": "Price: high to low",
     "sortNew": "Newest",
@@ -317,7 +341,13 @@
     "corporate": "Corporate",
     "personal": "Personal",
     "customCta": "Can't find it? Design a custom cake",
-    "customHamperCta": "Need something bespoke? Build a custom hamper"
+    "customHamperCta": "Need something bespoke? Build a custom hamper",
+    "category": "Category",
+    "price": "Price",
+    "clearAll": "Clear all",
+    "viewItems": "View {count, plural, one {# item} other {# items}}",
+    "close": "Close",
+    "showing": "Showing {count, plural, =0 {0 gifts} one {# gift} other {# gifts}}"
   },
   "corporate": {
     "eyebrow": "Corporate gifting",
@@ -367,7 +397,7 @@
       ],
       [
         "Direct to recipient",
-        "Upload a recipient list — each gift with its own card and tracking."
+        "Upload a recipient list — each gift with its own card."
       ],
       [
         "Scheduled",
@@ -415,7 +445,7 @@
     "sending": "Sending…",
     "success": "Thank you — your request {ref} is with our corporate desk.",
     "successNext": "We've emailed a copy to you. Prefer to talk now?",
-    "consent": "I agree to Monarch contacting me about this request."
+    "consent": "I agree to Monàra contacting me about this request."
   },
   "lead": {
     "name": "Name",
@@ -430,7 +460,7 @@
     "callbackTitle": "Request a callback",
     "newsletterTitle": "Notes from the studio",
     "newsletterText": "Seasonal collections and gifting ideas, a few times a year. Unsubscribe anytime.",
-    "newsletterConsent": "I agree to receive emails from Monarch.",
+    "newsletterConsent": "I agree to receive emails from Monàra.",
     "subscribe": "Subscribe"
   },
   "contactPage": {

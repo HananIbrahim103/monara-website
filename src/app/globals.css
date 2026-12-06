@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Monarch design tokens
+ * Monàra design tokens
  * ─────────────────────
  * Sampled/refined from the brief (no palette image was supplied — values follow the
  * approximations in the build prompt and are tuned for WCAG AA; see docs/ARCHITECTURE.md §Brand).
@@ -15,22 +15,25 @@
  *   olive-400 #8C8A45 ........ 3.2:1  → decorative / large text / icons only
  */
 @theme {
-  --color-plum-950: #23090f;
-  --color-plum-900: #330d1a;
-  --color-plum-800: #3f1120;
-  --color-plum-700: #4a1626;
-  --color-plum-600: #5e2235;
-  --color-plum-500: #7a3a4d;
-  --color-plum-200: #e4c9cf;
-  --color-plum-100: #f2e4e6;
+  /* Palette swap (Dec 2026): burgundy is now the main colour, olive the accent.
+     Token names are kept so the layout is untouched: "olive-*" slots (used for the
+     main surfaces, buttons and text) now hold burgundy, "plum-*" slots hold olive. */
+  --color-plum-950: #262c1c;
+  --color-plum-900: #333b26;
+  --color-plum-800: #444f33;
+  --color-plum-700: #556340;
+  --color-plum-600: #4f5b3a;
+  --color-plum-500: #8c8a45;
+  --color-plum-200: #d6d5ad;
+  --color-plum-100: #ecebd6;
 
-  --color-olive-900: #333b26;
-  --color-olive-800: #444f33;
-  --color-olive-700: #556340; /* logo background (approx.) */
-  --color-olive-600: #4f5b3a; /* Olive Velvet */
-  --color-olive-400: #8c8a45; /* Olive Green accent */
-  --color-olive-200: #d6d5ad;
-  --color-olive-100: #ecebd6;
+  --color-olive-900: #330d1a;
+  --color-olive-800: #3f1120;
+  --color-olive-700: #4a1626; /* main burgundy (buttons, bands) */
+  --color-olive-600: #5e2235;
+  --color-olive-400: #7a3a4d;
+  --color-olive-200: #e4c9cf;
+  --color-olive-100: #f2e4e6;
 
   --color-brass-700: #5e4421;
   --color-brass-600: #73552c;
@@ -49,25 +52,26 @@
   --color-ink: #2b2220;
   --color-muted: #5f5450; /* 7.0:1 on cream-50 */
 
-  --font-display: var(--font-cormorant), "Amiri", Georgia, serif;
+  --font-display: var(--font-heading), "Amiri", Georgia, serif;
   --font-sans: var(--font-jost), "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-arabic-display: var(--font-amiri), Georgia, serif;
   --font-arabic-sans: var(--font-plex-ar), system-ui, sans-serif;
 
-  --radius-arch: 999px 999px 0 0;
   --ease-velvet: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 :root {
   color-scheme: light;
-  --header-h: 72px;
-  /* Velvet grain (SVG fractal noise) */
-  --tex-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.38'/></svg>");
-  /* Debossed botanical motif (tulip stems) — drawn as a light/dark stroke pair for an embossed look */
-  --tex-emboss: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='260' viewBox='0 0 180 260'><g fill='none' stroke-linecap='round'><g stroke='%23000' stroke-opacity='.22' stroke-width='1.6' transform='translate(1.2 1.2)'><path d='M90 250 C88 190 92 140 90 70'/><path d='M90 160 C70 140 52 140 40 118 C60 120 80 132 90 150'/><path d='M90 120 C110 100 128 100 140 78 C120 80 100 92 90 110'/><path d='M90 70 C78 58 76 40 90 22 C104 40 102 58 90 70Z'/><path d='M40 118 C34 104 38 90 50 82'/><path d='M140 78 C146 64 142 50 130 42'/></g><g stroke='%23fff' stroke-opacity='.10' stroke-width='1.6'><path d='M90 250 C88 190 92 140 90 70'/><path d='M90 160 C70 140 52 140 40 118 C60 120 80 132 90 150'/><path d='M90 120 C110 100 128 100 140 78 C120 80 100 92 90 110'/><path d='M90 70 C78 58 76 40 90 22 C104 40 102 58 90 70Z'/><path d='M40 118 C34 104 38 90 50 82'/><path d='M140 78 C146 64 142 50 130 42'/></g></g></svg>");
+  --header-h: 60px; /* compact (scrolled) header height — used for sticky offsets */
+  --radius-card: 12px; /* rounded rectangles everywhere — no arches/domes */
+}
+
+@media (min-width: 80rem) {
+  :root { --header-h: 104px; }
 }
 
 html {
+  scroll-padding-top: var(--header-h);
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
@@ -91,9 +95,9 @@ h1, h2, h3, h4, .font-display {
   font-weight: 500;
   letter-spacing: -0.005em;
 }
-/* Headings default to plum; .font-display only sets the typeface (inherits colour from context) */
+/* Headings default to olive (plum is reserved for small accents); .font-display only sets the typeface (inherits colour from context) */
 h1, h2, h3, h4 {
-  color: var(--color-plum-700);
+  color: var(--color-olive-800);
 }
 
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4, [dir="rtl"] .font-display {
@@ -112,8 +116,8 @@ h1, h2, h3, h4 {
 }
 
 ::selection {
-  background: var(--color-plum-200);
-  color: var(--color-plum-900);
+  background: var(--color-olive-200);
+  color: var(--color-olive-900);
 }
 
 /* ─── Utilities ─── */
@@ -131,35 +135,33 @@ h1, h2, h3, h4 {
   opacity: 0.6;
 }
 
+/* Former arch shapes — now gently rounded rectangles */
 @utility arch {
-  border-radius: 999px 999px 0 0;
+  border-radius: var(--radius-card);
 }
 
 @utility arch-soft {
-  border-radius: 48% 48% 6px 6px / 32% 32% 6px 6px;
+  border-radius: var(--radius-card);
 }
 
+/* Solid colour bands (no texture) */
 @utility velvet-plum {
   background-color: var(--color-plum-700);
-  background-image: var(--tex-grain), var(--tex-emboss),
-    radial-gradient(120% 90% at 20% 10%, #5e2235 0%, #4a1626 45%, #330d1a 100%);
-  background-size: 220px 220px, 180px 260px, cover;
   color: var(--color-logo-cream);
 }
 
 @utility velvet-olive {
   background-color: var(--color-olive-700);
-  background-image: var(--tex-grain), var(--tex-emboss),
-    radial-gradient(120% 90% at 80% 0%, #637349 0%, #556340 45%, #3f4a2f 100%);
-  background-size: 220px 220px, 180px 260px, cover;
+  color: var(--color-logo-cream);
+}
+
+@utility velvet-olive-deep {
+  background-color: var(--color-olive-900);
   color: var(--color-logo-cream);
 }
 
 @utility paper {
-  background-color: var(--color-cream-50);
-  background-image: var(--tex-grain);
-  background-size: 220px 220px;
-  background-blend-mode: multiply;
+  background-color: var(--color-cream-100);
 }
 
 @utility no-scrollbar {
@@ -175,7 +177,7 @@ h1, h2, h3, h4 {
   gap: 0.6rem;
   min-height: 48px;
   padding: 0.8rem 1.6rem;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.82rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -191,14 +193,21 @@ h1, h2, h3, h4 {
 }
 
 @utility btn-plum {
-  background: var(--color-plum-700);
+  background: var(--color-olive-800);
   color: var(--color-logo-cream);
-  &:hover { background: var(--color-plum-800); }
+  &:hover { background: var(--color-olive-900); }
+}
+
+@utility btn-light {
+  background: #fff;
+  color: var(--color-ink);
+  border-radius: 2px;
+  &:hover { background: var(--color-cream-50); }
 }
 
 @utility btn-cream {
   background: var(--color-logo-cream);
-  color: var(--color-plum-800);
+  color: var(--color-olive-900);
   &:hover { background: #fff8e2; }
 }
 
@@ -211,7 +220,7 @@ h1, h2, h3, h4 {
 @utility field {
   width: 100%;
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-cream-300);
   background: #fffdf8;
   padding: 0.7rem 0.95rem;
@@ -262,7 +271,7 @@ h1, h2, h3, h4 {
 .prose-monarch h3 { font-size: 1.3rem; margin: 1.6rem 0 0.6rem; }
 .prose-monarch p, .prose-monarch li { line-height: 1.8; color: var(--color-ink); }
 .prose-monarch ul { list-style: disc; padding-inline-start: 1.4rem; margin: 0.8rem 0; }
-.prose-monarch a { color: var(--color-plum-700); text-decoration: underline; text-underline-offset: 3px; }
+.prose-monarch a { color: var(--color-olive-800); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Arabic: letter-spacing breaks cursive joining — reset tracking and uppercase styling in RTL */
 [dir="rtl"] .eyebrow,

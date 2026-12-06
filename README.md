@@ -1,8 +1,8 @@
-# Monarch — Luxury Boutique
+# Monàra — Luxury Boutique
 
 Luxury corporate & personal gifting for the UAE: curated hampers, fresh flowers (with partner June Flowers), celebration cakes and bundles. Next.js 15 · TypeScript · Tailwind 4 · Prisma/PostgreSQL · next-intl (EN + AR/RTL) · Stripe · WhatsApp Cloud API · Claude (optional).
 
-> **This is a demonstration build.** Prices, delivery fees, cutoffs, contact details, policy text and cake pricing are clearly-flagged **sample data**. Mini-cake photos are temporary openly-licensed images. See `docs/GO_LIVE.md`.
+> **This is a demonstration build.** Prices, delivery fees, cutoffs, contact details, policy text and cake pricing are clearly-flagged **sample data**. Cake and bundle photos are Monàra product photography. See `docs/GO_LIVE.md`.
 
 ## Quick start (one command)
 Requirements: Node 20.11+ (22 recommended). No Docker or Postgres install needed.
@@ -43,4 +43,4 @@ With Docker instead: `cp .env.example .env && docker compose up --build && docke
 - `.env.example` — every environment variable, documented
 
 ## Credits
-Fonts: Cormorant Garamond, Jost, Playfair Display (SIL OFL). Demo cake photos: see `assets/seed/cakes/attribution.json` (CC BY / BY-SA, credited on product pages).
+Fonts: Cormorant Garamond, Jost, Playfair Display (SIL OFL). Legacy demo cake photos (archived products only): see `assets/seed/cakes/attribution.json`.

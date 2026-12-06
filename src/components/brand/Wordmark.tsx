@@ -1,7 +1,7 @@
 import { WORDMARK } from "./wordmark-paths";
 
-/** Monarch wordmark as inline vector (inherits `color`). */
-export function Wordmark({ className, sub = true, title = "Monarch — Luxury Boutique" }: { className?: string; sub?: boolean; title?: string }) {
+/** Monàra wordmark as inline vector (inherits `color`). */
+export function Wordmark({ className, sub = true, title = "Monàra — Luxury Boutique" }: { className?: string; sub?: boolean; title?: string }) {
   const h = sub ? WORDMARK.height : WORDMARK.height - 60;
   return (
     <svg viewBox={`0 0 ${WORDMARK.width} ${h}`} className={className} role="img" aria-label={title} fill="currentColor">

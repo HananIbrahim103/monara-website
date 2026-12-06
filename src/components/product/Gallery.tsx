@@ -14,7 +14,7 @@ export interface GalleryImage {
 }
 
 /** Product gallery: 4:5 stage, thumbnails, swipe, keyboard, full-screen lightbox with zoom. */
-export function Gallery({ images, name, productId }: { images: GalleryImage[]; name: string; productId: string }) {
+export function Gallery({ images, name, productId, square = false }: { images: GalleryImage[]; name: string; productId: string; square?: boolean }) {
   const t = useTranslations("product");
   const [i, setI] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -45,7 +45,7 @@ export function Gallery({ images, name, productId }: { images: GalleryImage[]; n
     };
   }, [lightbox, go]);
 
-  if (!n) return <div className="paper aspect-[4/5] rounded-[22px]" />;
+  if (!n) return <div className="paper aspect-[4/5] rounded-xl" />;
   const cur = images[i];
   const onTouchStart = (e: React.TouchEvent) => (touch.current = e.touches[0].clientX);
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -65,7 +65,7 @@ export function Gallery({ images, name, productId }: { images: GalleryImage[]; n
               <li key={im.url} className="shrink-0">
                 <button
                   onClick={() => setI(k)}
-                  className={`relative block aspect-[4/5] w-16 overflow-hidden rounded-lg ring-1 transition lg:w-20 ${k === i ? "ring-2 ring-plum-700" : "opacity-70 ring-cream-300 hover:opacity-100"}`}
+                  className={`relative block ${square ? "aspect-square" : "aspect-[4/5]"} w-16 overflow-hidden rounded-lg ring-1 transition lg:w-20 ${k === i ? "ring-2 ring-olive-800" : "opacity-70 ring-cream-300 hover:opacity-100"}`}
                   aria-label={t("zoom", { n: k + 1, total: n })}
                   aria-current={k === i}
                 >
@@ -77,7 +77,7 @@ export function Gallery({ images, name, productId }: { images: GalleryImage[]; n
         )}
         <div className="relative flex-1">
           <button
-            className="zoom-img relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-[22px] bg-cream-100"
+            className={`zoom-img relative block ${square ? "aspect-square" : "aspect-[4/5]"} w-full cursor-zoom-in overflow-hidden rounded-xl bg-cream-100`}
             onClick={() => {
               setLightbox(true);
               track("gallery_open", { productId, index: i });
@@ -108,7 +108,7 @@ export function Gallery({ images, name, productId }: { images: GalleryImage[]; n
       </div>
 
       {lightbox && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-plum-950/95" role="dialog" aria-modal="true" aria-label={name} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-olive-900/95" role="dialog" aria-modal="true" aria-label={name} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           <button className="absolute end-4 top-4 rounded-full p-3 text-logo-cream hover:bg-white/10" onClick={() => setLightbox(false)} aria-label={t("closeGallery")} autoFocus>
             <CloseIcon />
           </button>

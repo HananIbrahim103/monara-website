@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { completeTheLook, getProduct, pick, relatedProducts } from "@/lib/catalog";
+import { addonGroup, cakeSpec, groupsFor } from "@/lib/cake-addons";
+import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/contact";
 import { getSettings } from "@/lib/settings";
 import { Breadcrumbs, Container, SectionHeading } from "@/components/ui/Section";
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const title = p.seoTitle && locale === "en" ? p.seoTitle : pick(p, "name", locale);
   const img = p.images[0]?.url4x5;
   return {
-    title: { absolute: title.includes("Monarch") ? title : `${title} · Monarch` },
+    title: { absolute: title.includes("Monàra") ? title : `${title} · Monàra` },
     description: p.seoDescription ?? pick(p, "shortDescription", locale),
     alternates: { canonical: locale === "en" ? `/product/${slug}` : `/ar/product/${slug}`, languages: { en: `/product/${slug}`, ar: `/ar/product/${slug}` } },
     openGraph: img ? { images: [{ url: img, width: 1200, height: 1500 }] } : undefined,
@@ -39,6 +41,9 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const [related, complete] = await Promise.all([relatedProducts(p, locale), completeTheLook(p, locale)]);
 
   const name = pick(p, "name", locale);
+  const squarePhotos = ["cake", "flowers", "bundle"].includes(p.type); // these photos are square; a tall crop would cut items off
+  const spec = cakeSpec(p.personalisation);
+  const addons = spec ? (await db.cakeAddon.findMany({ where: { active: true }, orderBy: { priceFils: "asc" } })).filter((a) => groupsFor(spec.customisable).includes(addonGroup(a.slug)!)) : [];
   const primaryCat = p.categories.map((c) => c.category).find((c) => !c.parentId) ?? p.categories[0]?.category;
   const subCat = p.categories.map((c) => c.category).find((c) => c.parentId);
   const inside = (p.whatsInside as { item: string; brand?: string; qty?: string }[] | null) ?? [];
@@ -55,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
         description: pick(p, "shortDescription", locale),
         sku: p.sku ?? p.id,
         image: p.images.map((i) => (i.url4x5!.startsWith("http") ? i.url4x5 : `${siteUrl()}${i.url4x5}`)),
-        brand: { "@type": "Brand", name: "Monarch" },
+        brand: { "@type": "Brand", name: "Monàra" },
         offers: {
           "@type": "Offer",
           priceCurrency: "AED",
@@ -93,7 +98,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
         />
       </Container>
       <Container className="grid gap-10 py-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-12">
-        <Gallery productId={p.id} name={name} images={p.images.map((i) => ({ url: i.url4x5!, alt: (locale === "ar" && i.altAr) || i.alt || name, attribution: i.source === "demo_openverse" ? i.attribution : null, isPlaceholder: i.isPlaceholder }))} />
+        <Gallery square={squarePhotos} productId={p.id} name={name} images={p.images.map((i) => ({ url: (squarePhotos && i.url1x1) || i.url4x5!, alt: (locale === "ar" && i.altAr) || i.alt || name, attribution: i.source === "demo_openverse" ? i.attribution : null, isPlaceholder: i.isPlaceholder }))} />
 
         <div className="grid content-start gap-8">
           <div>
@@ -123,6 +128,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               tiers: (p.tieredPricing as TierPrice[] | null) ?? null,
               minCorporateQty: p.minCorporateQty,
               personalisation: (p.personalisation as never) ?? (p.type === "flowers" ? { card: true, recipientName: true } : null),
+              addons: addons.map((a) => ({ slug: a.slug, name: pick(a, "name", locale), priceFils: a.priceFils })),
+              images: p.images.map((i) => i.url1x1 ?? i.url4x5!),
             }}
           />
 
@@ -193,7 +200,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                     <strong className="font-medium text-ink">{t("product.allergenNote")}:</strong> {p.allergens}
                   </p>
                 )}
-                <Link href="/policies/allergens" className="text-plum-700 underline underline-offset-4">
+                <Link href="/policies/allergens" className="text-olive-800 underline underline-offset-4">
                   {t("policyNames.allergens")}
                 </Link>
               </div>
@@ -218,7 +225,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
             {p.bundle.items.map((bi) => (
               <div key={bi.id} className="text-sm">
-                <Link href={`/product/${bi.product.slug}`} className="font-display text-xl text-plum-700 hover:underline">
+                <Link href={`/product/${bi.product.slug}`} className="font-display text-xl text-olive-800 hover:underline">
                   {pick(bi.product, "name", locale)}
                 </Link>
                 <p className="text-muted">× {bi.qty}</p>
@@ -231,7 +238,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       {complete.length > 0 && (
         <section className="paper border-y border-cream-200 py-16">
           <Container>
-            <SectionHeading align="start" title={t("product.completeLook")} action={<Link href="/bundles" className="text-xs uppercase tracking-[0.2em] text-plum-700 underline-offset-4 hover:underline">{t("nav.bundles")}</Link>} />
+            <SectionHeading align="start" title={t("product.completeLook")} action={<Link href="/bundles" className="text-xs uppercase tracking-[0.2em] text-olive-800 underline-offset-4 hover:underline">{t("nav.bundles")}</Link>} />
             <Carousel label={t("product.completeLook")}>
               {complete.map((c) => (
                 <ProductCard key={c.id} p={c} />
@@ -246,7 +253,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
         {reviews.length ? (
           <ul className="grid gap-6 md:grid-cols-2">
             {reviews.map((r) => (
-              <li key={r.id} className="rounded-2xl border border-cream-300 p-6">
+              <li key={r.id} className="rounded-xl border border-cream-300 p-6">
                 <p className="text-brass-600">{"★".repeat(r.rating)}</p>
                 {r.title && <p className="mt-2 font-display text-xl">{r.title}</p>}
                 <p className="mt-2 text-muted">{r.body}</p>
