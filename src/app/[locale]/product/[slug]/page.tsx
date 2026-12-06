@@ -102,7 +102,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
         <div className="grid content-start gap-8">
           <div>
-            {p.source === "june_flowers" && <p className="eyebrow mb-3 text-brass-600">{t("product.partnerNote")}</p>}
             <h1 className="text-[2.4rem] leading-[1.05] sm:text-5xl">{name}</h1>
             {avg && (
               <p className="mt-3 text-sm text-muted">

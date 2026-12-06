@@ -6,11 +6,10 @@
 1. **Database**: create a Postgres 16/17 database (Neon, Supabase or AWS RDS, region closest to UAE e.g. `me-central-1`/Bahrain/Frankfurt). Ensure UTF-8. Copy the pooled connection string → `DATABASE_URL` (add `?sslmode=require`).
 2. **Storage**: create an R2 bucket + public custom domain (e.g. `media.your-domain.ae`). Set `STORAGE_DRIVER=s3`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `MEDIA_PUBLIC_BASE_URL`, `MEDIA_PUBLIC_HOST`.
 3. **Vercel**: import the GitHub repo. Framework: Next.js. Build command `npm run build`. Add every variable from `.env.example` (Production + Preview). Set `NEXT_PUBLIC_SITE_URL` to the final domain and `ALLOW_INDEXING=true` for production only.
-4. **Migrate & seed once** (from your machine or CI): `DATABASE_URL=… npx prisma migrate deploy` then `DATABASE_URL=… STORAGE_DRIVER=s3 … npx tsx prisma/seed.ts` (set `SEED_PARTNER_LIMIT=0` until June Flowers' written permission is recorded).
+4. **Migrate & seed once** (from your machine or CI): `DATABASE_URL=… npx prisma migrate deploy` then `DATABASE_URL=… STORAGE_DRIVER=s3 … npx tsx prisma/seed.ts`.
 5. **Stripe**: add webhook endpoint `https://your-domain/api/stripe/webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`; copy the signing secret → `STRIPE_WEBHOOK_SECRET`. Enable Apple Pay domain verification in Stripe → Settings → Payment methods.
-6. **Cron**: `vercel.json` calls `/api/cron/partner-sync` every 6h; set `CRON_SECRET` (Vercel sends it automatically as a Bearer token).
-7. **Worker** (WhatsApp retries): run `npm run jobs:work` on a small always-on host (Fly.io/Render worker) **or** rely on the cron + staff email fallback.
-8. **Domain & SSL**: add the domain in Vercel; SSL is automatic. Add `www` redirect.
+6. **Worker** (WhatsApp retries): run `npm run jobs:work` on a small always-on host (Fly.io/Render worker) **or** rely on the staff email fallback.
+7. **Domain & SSL**: add the domain in Vercel; SSL is automatic. Add `www` redirect.
 
 ## Option B — single VPS / Fly.io / Render with Docker
 ```bash

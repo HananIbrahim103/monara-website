@@ -11,7 +11,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const { status } = await searchParams;
   const orders = await db.order.findMany({
     where: status ? { status: status as never } : {},
-    include: { recipients: true, items: { select: { source: true } } },
+    include: { recipients: true },
     orderBy: { createdAt: "desc" },
     take: 200,
   });
@@ -25,7 +25,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </div>
-      <Table head={["Order", "Customer", "Total", "Status", "Delivery", "Recipients", "Partner items", "Created"]}>
+      <Table head={["Order", "Customer", "Total", "Status", "Delivery", "Recipients", "Created"]}>
         {orders.map((o) => (
           <tr key={o.id} className="hover:bg-cream-100/60">
             <td className="px-4 py-2">
@@ -43,7 +43,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </td>
             <td className="px-4 py-2 text-xs">{o.recipients.map((r) => `${r.deliveryDate.toISOString().slice(0, 10)} ${r.slotLabel ?? ""}`).join(", ")}</td>
             <td className="px-4 py-2">{o.recipients.length}</td>
-            <td className="px-4 py-2">{o.items.some((i) => i.source === "june_flowers") ? <Badge tone="plum">yes</Badge> : "—"}</td>
             <td className="px-4 py-2 text-xs text-muted">{o.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
           </tr>
         ))}

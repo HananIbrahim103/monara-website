@@ -12,12 +12,6 @@
 - [ ] Testimonials/case studies: only real, consented ones
 - [ ] Settings → features: `demoMode: false`
 
-## Partner (June Flowers)
-- [ ] **Written permission** for product data & images, incl. image-usage terms → tick in Admin → Partner sync
-- [ ] Prefer WooCommerce REST keys or a feed (adapter switch); set `PARTNER_SYNC_ENABLED=true`
-- [ ] Markup rules, partner same-day cutoff, fulfilment email/WhatsApp, order status hand-back process
-- [ ] Review the *needs review* image queue
-
 ## Payments
 - [ ] Stripe account activated for UAE; **live keys** + webhook secret; Apple Pay domain verified
 - [ ] Decide on Tabby/Tamara/Network International/Telr (needs your approval)
@@ -29,7 +23,7 @@
 
 ## Infrastructure
 - [ ] Domain + **DNS** (apex + www), **SSL**
-- [ ] `NEXT_PUBLIC_SITE_URL`, `ALLOW_INDEXING=true`, `CRON_SECRET`
+- [ ] `NEXT_PUBLIC_SITE_URL`, `ALLOW_INDEXING=true`
 - [ ] Managed Postgres with **backups/PITR**; R2/S3 bucket + CDN domain
 - [ ] **Analytics**: GA4 ID + API secret; verify consent banner behaviour
 - [ ] **Monitoring**: uptime on `/api/health`; Sentry DSN

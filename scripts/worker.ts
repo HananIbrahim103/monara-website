@@ -2,16 +2,11 @@
  * Background worker (Postgres-backed queue — no Redis needed).
  *   npm run jobs:work
  * - processes queued Jobs (WhatsApp retries with backoff → email fallback to staff)
- * - runs the partner sync every PARTNER_SYNC_INTERVAL_HOURS (default 6)
  * Uses SELECT … FOR UPDATE SKIP LOCKED so several workers can run safely.
  */
 import { db } from "../src/lib/db";
-import { runPartnerSync } from "../src/lib/partner/sync";
 import { whatsappConfigured } from "../src/lib/whatsapp";
 import { notifyStaff } from "../src/lib/notify";
-
-const INTERVAL_H = Number(process.env.PARTNER_SYNC_INTERVAL_HOURS ?? 6);
-let lastSync = 0;
 
 async function claim() {
   const rows = await db.$queryRaw<{ id: string }[]>`
@@ -43,10 +38,6 @@ async function tick() {
       const retry = job.attempts < 5;
       await db.job.update({ where: { id: job.id }, data: { status: retry ? "queued" : "failed", lastError: (e as Error).message, runAt: new Date(Date.now() + 2 ** job.attempts * 60_000) } });
     }
-  }
-  if (Date.now() - lastSync > INTERVAL_H * 3_600_000) {
-    lastSync = Date.now();
-    runPartnerSync({ sourceKey: "june_flowers", trigger: "schedule" }).catch((e) => console.warn("[worker] partner sync skipped:", (e as Error).message));
   }
 }
 

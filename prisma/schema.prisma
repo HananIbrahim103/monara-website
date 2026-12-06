@@ -145,7 +145,6 @@ enum Availability {
 
 enum ProductSource {
   monarch
-  june_flowers
 }
 
 enum Audience {
@@ -182,7 +181,7 @@ model Product {
   stockQty         Int?          // only used when availability = limited (honest low stock)
   leadTimeHours    Int           @default(0)
   sameDayEligible  Boolean       @default(true)
-  cutoffOverride   String?       // "HH:mm" — overrides zone cutoff (e.g. partner cutoffs)
+  cutoffOverride   String?       // "HH:mm" — overrides zone cutoff for this product
   emiratesServed   String[]      // empty = all configured zones
   minCorporateQty  Int?
   tieredPricing    Json?         // [{minQty, priceFils}]
@@ -194,14 +193,6 @@ model Product {
   bestSeller       Boolean       @default(false)
   newArrival       Boolean       @default(false)
   sortOrder        Int           @default(0)
-  // Partner linkage
-  partnerSourceId  String?
-  partnerSource    PartnerSource? @relation(fields: [partnerSourceId], references: [id])
-  partnerProductId String?
-  partnerUrl       String?
-  partnerPriceFils Int?          // partner's own price (cost basis for markup)
-  partnerLastSyncedAt DateTime?
-  partnerRemovedAt DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -216,9 +207,7 @@ model Product {
   cartItems   CartItem[]
   orderItems  OrderItem[]
   wishlist    WishlistItem[]
-  changes     PartnerProductChange[]
 
-  @@unique([partnerSourceId, partnerProductId])
   @@index([type, status])
 }
 
@@ -234,7 +223,6 @@ model ProductVariant {
   availability Availability @default(in_stock)
   imageId    String?
   sortOrder  Int     @default(0)
-  partnerVariantId String?
 }
 
 enum ImageStatus {
@@ -253,7 +241,7 @@ model ProductImage {
   reason      String?     // human-readable scoring notes
   metrics     Json?       // raw metrics from the analyser
   phash       String?     // perceptual hash (dHash) for de-duplication
-  source      String      // "monarch_upload" | "june_flowers" | "demo_openverse" | ...
+  source      String      // "monarch_upload" | "demo_openverse" | "generated" | ...
   sourceUrl   String?     // original location (internal attribution only — never hotlinked)
   attribution String?     // credit line where licence requires it
   isPlaceholder Boolean   @default(false)
@@ -289,7 +277,6 @@ model Category {
   sortOrder   Int     @default(0)
   isEnquiry   Boolean @default(false) // e.g. Custom Cakes → links to enquiry flow
   products    ProductCategoryLink[]
-  partnerMappings PartnerCategoryMapping[]
 }
 
 model ProductCategoryLink {
@@ -357,81 +344,6 @@ model BundleItem {
   productId String
   product   Product @relation("BundleChild", fields: [productId], references: [id])
   qty       Int     @default(1)
-}
-
-// ───────────────────────────── Partner sync ─────────────────────────────
-
-model PartnerSource {
-  id            String   @id @default(cuid())
-  key           String   @unique // "june_flowers"
-  name          String
-  baseUrl       String
-  adapter       String   // "woo_store_api" | "woo_rest" | "feed"
-  enabled       Boolean  @default(false)
-  defaultMarkupPct Float @default(0)
-  cutoffTime    String?  // partner same-day cutoff "HH:mm"
-  emiratesServed String[]
-  fulfilmentEmail String?
-  fulfilmentWhatsapp String?
-  writtenPermissionConfirmed Boolean @default(false)
-  imageTermsNote String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  products   Product[]
-  runs       PartnerSyncRun[]
-  mappings   PartnerCategoryMapping[]
-  markupRules PartnerMarkupRule[]
-}
-
-model PartnerSyncRun {
-  id         String   @id @default(cuid())
-  sourceId   String
-  source     PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  trigger    String   // "manual" | "schedule" | "seed"
-  status     String   // "running" | "success" | "failed" | "partial"
-  startedAt  DateTime @default(now())
-  finishedAt DateTime?
-  stats      Json?    // {fetched, created, updated, removed, imagesApproved, ...}
-  log        String?
-  changes    PartnerProductChange[]
-}
-
-model PartnerProductChange {
-  id        String   @id @default(cuid())
-  runId     String
-  run       PartnerSyncRun @relation(fields: [runId], references: [id], onDelete: Cascade)
-  productId String?
-  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  kind      String   // "created" | "price" | "stock" | "removed" | "content"
-  before    Json?
-  after     Json?
-  acknowledged Boolean @default(false)
-  createdAt DateTime @default(now())
-}
-
-model PartnerCategoryMapping {
-  id              String   @id @default(cuid())
-  sourceId        String
-  source          PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  partnerCategory String   // partner slug
-  partnerName     String?
-  categoryId      String?
-  category        Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  occasionSlug    String?  // also tag products with a Monarch occasion
-  ignore          Boolean  @default(false)
-
-  @@unique([sourceId, partnerCategory])
-}
-
-model PartnerMarkupRule {
-  id         String  @id @default(cuid())
-  sourceId   String
-  source     PartnerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  scope      String  // "category" | "product"
-  scopeId    String  // category slug or product id
-  markupPct  Float
-  roundTo    Int     @default(500) // round final price up to nearest X fils (500 = AED 5)
 }
 
 // ───────────────────────────── Cart & orders ─────────────────────────────
@@ -524,7 +436,7 @@ model OrderItem {
   personalisation Json?
   recipientId String?
   recipient   OrderRecipient? @relation(fields: [recipientId], references: [id])
-  fulfilmentStatus String @default("pending") // per-item routing (partner items → June Flowers)
+  fulfilmentStatus String @default("pending") // per-item fulfilment status
 }
 
 model OrderRecipient {
@@ -850,7 +762,7 @@ model EnquiryNote {
 model WhatsAppMessage {
   id          String   @id @default(cuid())
   to          String
-  kind        String   // "cake_enquiry" | "order_update" | "partner_order" | ...
+  kind        String   // "cake_enquiry" | "order_update" | ...
   refType     String?
   refId       String?
   body        String
@@ -1057,7 +969,7 @@ model AnalyticsEvent {
 
 model Job {
   id        String   @id @default(cuid())
-  type      String   // "email" | "whatsapp" | "partner_sync" | "image_process"
+  type      String   // "email" | "whatsapp" | "image_process"
   payload   Json
   status    String   @default("queued") // queued | running | done | failed
   attempts  Int      @default(0)

@@ -1,6 +1,6 @@
 # QA checklist
 
-Automated: `npm test` (30 unit tests: pricing, VAT, markup, tiers, bundles, cake/hamper estimates, delivery cutoffs/lead/blackouts/capacity/slots, business hours) and `npm run test:e2e` (browse → basket → checkout → order; product JSON-LD; custom cake → card → WhatsApp; corporate quote; quick-contact on desktop & mobile; admin flow).
+Automated: `npm test` (unit tests: pricing, VAT, tiers, bundles, cake/hamper estimates, delivery cutoffs/lead/blackouts/capacity/slots, business hours) and `npm run test:e2e` (browse → basket → checkout → order; product JSON-LD; custom cake → card → WhatsApp; corporate quote; quick-contact on desktop & mobile; admin flow).
 
 ## Manual — every release
 **Storefront**
@@ -27,6 +27,5 @@ Automated: `npm test` (30 unit tests: pricing, VAT, markup, tiers, bundles, cake
 **Admin**
 - [ ] Login/logout; role restrictions (cake maker sees only own enquiries)
 - [ ] Image review shortcuts; publish rule (product hidden without approved image)
-- [ ] Partner sync gated in production; diffs; mapping edits applied on next sync
 - [ ] Order status → customer email; tax invoice PDF
 - [ ] Settings change reflects across header/footer/contact immediately

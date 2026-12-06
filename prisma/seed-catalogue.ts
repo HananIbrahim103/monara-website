@@ -96,8 +96,6 @@ export async function seedCatalogue(db: PrismaClient) {
   // Retire everything the new photography replaces (archived, not deleted)
   const keep = [...NEW_CAKES, ...NEW_FLOWERS].map((x) => x.slug);
   const retired = await db.product.updateMany({ where: { type: { in: ["cake", "flowers"] }, slug: { notIn: keep }, status: { not: "archived" } }, data: { status: "archived", bestSeller: false, featured: false, newArrival: false } });
-  // Otherwise the next partner import would put the old flowers back
-  await db.partnerSource.updateMany({ where: { key: "june_flowers" }, data: { enabled: false } });
 
   for (const [i, c] of NEW_CAKES.entries()) {
     const bento = c.kind === "bento";

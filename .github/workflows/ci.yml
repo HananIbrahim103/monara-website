@@ -26,7 +26,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://monarch:monarch@localhost:5432/monarch?schema=public
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      SEED_PARTNER_LIMIT: "0" # never call the partner's site from CI
       SEED_ADMIN_PASSWORD: ci-admin-password
       E2E_ADMIN_PASSWORD: ci-admin-password
     steps:

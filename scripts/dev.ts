@@ -51,7 +51,7 @@ async function main() {
   const products = await db.product.count().catch(() => 0);
   await db.$disconnect();
   if (!products) {
-    console.log("[db] empty database → seeding sample data (first run takes a few minutes: partner images are fetched politely)…");
+    console.log("[db] empty database → seeding sample data (first run takes a few minutes while product photos are processed)…");
     run("npx", ["tsx", "prisma/seed.ts"], env);
   }
 

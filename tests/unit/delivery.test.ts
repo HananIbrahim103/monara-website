@@ -31,7 +31,7 @@ describe("delivery scheduling", () => {
     expect(r.date).toBe("2026-12-02");
     expect(r.sameDay).toBe(false);
   });
-  it("partner cutoff override tightens same-day", () => {
+  it("per-product cutoff override tightens same-day", () => {
     expect(effectiveCutoff(dubai, [flowers, { ...flowers, cutoffOverride: "12:00" }])).toBe("12:00");
     const lateMorning = new Date("2026-12-01T08:30:00Z"); // 12:30 Dubai
     const r = earliestDelivery(lateMorning, dubai, [{ ...flowers, cutoffOverride: "12:00" }], { blackouts: [] })!;

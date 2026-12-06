@@ -198,7 +198,7 @@ export async function measure(input: Buffer): Promise<ImageMetrics> {
 }
 
 export interface ScoreOptions {
-  /** Prefer light/neutral backgrounds (partner catalogue). Monàra's own dark editorial shots set this false. */
+  /** Prefer light/neutral backgrounds (catalogue-style shots). Monàra's own dark editorial shots set this false. */
   preferLightBackground?: boolean;
   minShortSide?: number;
 }

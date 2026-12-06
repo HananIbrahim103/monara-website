@@ -26,11 +26,6 @@ export function stripHtml(html?: string | null) {
     .trim();
 }
 
-/** Remove a partner's own brand mentions from copy we display (we never show partner branding). */
-export function scrubBrand(text: string, brandPatterns: RegExp[]) {
-  return brandPatterns.reduce((t, re) => t.replace(re, "our florists"), text).replace(/[ \t]{2,}/g, " ").trim();
-}
-
 export function truncate(s: string, n: number) {
   return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
 }

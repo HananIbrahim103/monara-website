@@ -1,6 +1,6 @@
 # Monàra — Luxury Boutique
 
-Luxury corporate & personal gifting for the UAE: curated hampers, fresh flowers (with partner June Flowers), celebration cakes and bundles. Next.js 15 · TypeScript · Tailwind 4 · Prisma/PostgreSQL · next-intl (EN + AR/RTL) · Stripe · WhatsApp Cloud API · Claude (optional).
+Luxury corporate & personal gifting for the UAE: curated hampers, fresh flowers, celebration cakes and bundles. Next.js 15 · TypeScript · Tailwind 4 · Prisma/PostgreSQL · next-intl (EN + AR/RTL) · Stripe · WhatsApp Cloud API · Claude (optional).
 
 > **This is a demonstration build.** Prices, delivery fees, cutoffs, contact details, policy text and cake pricing are clearly-flagged **sample data**. Cake and bundle photos are Monàra product photography. See `docs/GO_LIVE.md`.
 
@@ -11,7 +11,7 @@ Requirements: Node 20.11+ (22 recommended). No Docker or Postgres install needed
 npm install
 npm run dev          # → http://localhost:3000   (PORT=3100 npm run dev to change)
 ```
-First run: starts an embedded PostgreSQL in `.data/pg`, applies migrations, seeds sample data — including a polite first import of 40 June Flowers products with automated image curation (a few minutes) — then starts Next.js.
+First run: starts an embedded PostgreSQL in `.data/pg`, applies migrations, seeds sample data (product photos are processed on first run, a few minutes) — then starts Next.js.
 
 - Storefront: `/` (English) · `/ar` (Arabic)
 - Admin: `/admin` — `admin@monarch.local` / `MonarchAdmin!2026` (or `SEED_ADMIN_PASSWORD`) — **change it**
@@ -26,18 +26,16 @@ With Docker instead: `cp .env.example .env && docker compose up --build && docke
 |---|---|
 | `npm run dev` | embedded DB + migrate + seed (first run) + Next dev |
 | `npm run build` / `start` | production build / server |
-| `npm test` | unit tests (pricing, VAT, markup, delivery, cutoffs, hours) |
+| `npm test` | unit tests (pricing, VAT, delivery, cutoffs, hours) |
 | `npm run test:e2e` | Playwright (set `BASE_URL` to reuse a running server) |
 | `npm run db:seed` / `db:reset` | seed / reset + seed |
-| `npm run partner:sync [-- --limit N]` | June Flowers sync + report |
-| `npm run jobs:work` | background worker (WhatsApp retries, scheduled sync) |
+| `npm run jobs:work` | background worker (WhatsApp retries) |
 | `npm run brand:assets` | regenerate logo/favicons/OG from vector outlines |
 | `npx tsx scripts/screenshots.ts / /ar` | visual QA screenshots → `.data/shots` |
 
 ## Documentation
 - `docs/ARCHITECTURE.md` — stack decisions, folder structure, data model, security
 - `docs/PLAN.md` — phased plan and what's done
-- `docs/PARTNER_SYNC.md` · `docs/reports/partner-sync-report.md`
 - `docs/BRAND.md` — logo recreation, tokens, **font decision**, photography notes
 - `docs/ADMIN_GUIDE.md` · `docs/DEPLOY.md` · `docs/GO_LIVE.md` · `docs/QA.md`
 - `.env.example` — every environment variable, documented

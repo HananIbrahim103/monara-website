@@ -26,7 +26,7 @@ export interface SlotRule {
 export interface ItemRules {
   leadTimeHours: number;
   sameDayEligible: boolean;
-  cutoffOverride?: string | null; // e.g. partner (June Flowers) cutoff
+  cutoffOverride?: string | null; // per-product same-day cutoff
   emiratesServed?: string[]; // empty = all
 }
 

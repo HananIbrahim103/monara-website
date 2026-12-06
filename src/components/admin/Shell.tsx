@@ -12,7 +12,6 @@ const NAV: { href: string; label: string; roles?: string[] }[] = [
   { href: "/admin/leads", label: "Leads & callbacks" },
   { href: "/admin/products", label: "Products" },
   { href: "/admin/images", label: "Image review" },
-  { href: "/admin/partner", label: "Partner sync" },
   { href: "/admin/delivery", label: "Delivery" },
   { href: "/admin/content", label: "Content" },
   { href: "/admin/analytics", label: "Analytics" },

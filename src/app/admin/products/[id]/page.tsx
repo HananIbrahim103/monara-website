@@ -11,7 +11,7 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
   const user = await requireRole();
   const { id } = await params;
   const { saved } = await searchParams;
-  const p = await db.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } }, categories: { include: { category: true } }, partnerSource: true } });
+  const p = await db.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } }, categories: { include: { category: true } } } });
   if (!p) notFound();
   const action = updateProduct.bind(null, p.id);
   const F = ({ label, name, value, type = "text", step }: { label: string; name: string; value?: string | number | null; type?: string; step?: string }) => (
@@ -29,15 +29,6 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
     <Shell user={user} title={p.name} actions={<Link href={`/product/${p.slug}`} className="btn btn-outline !min-h-9 !py-1.5 text-ink">View on site</Link>}>
       {saved && <p className="mb-4 rounded-xl bg-olive-100 p-3 text-sm">Saved.</p>}
       <div className="mb-6 flex flex-wrap gap-2 text-sm">
-        {p.source === "june_flowers" && (
-          <>
-            <Badge tone="plum">Partner · {p.partnerSource?.name}</Badge>
-            <a href={p.partnerUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="underline">
-              partner page
-            </a>
-            <span className="text-muted">last synced {p.partnerLastSyncedAt?.toISOString().slice(0, 16)}</span>
-          </>
-        )}
         {p.isSample && <Badge tone="warn">Sample product</Badge>}
         {p.categories.map((c) => (
           <Badge key={c.categoryId}>{c.category.slug}</Badge>

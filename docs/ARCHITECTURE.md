@@ -11,7 +11,7 @@
 | Local DB | **embedded-postgres** (real PostgreSQL binaries) | True one-command start (`npm run dev`) without Docker. Docker Compose is also provided. |
 | Search | Postgres full-text (`websearch_to_tsquery`) + ILIKE fallback | No extra service. pgvector can be enabled later for the Phase 3 concierge (column + `CREATE EXTENSION vector`). |
 | Images | **sharp** (analysis + renditions) + `next/image` (AVIF/WebP, responsive) | Curation scoring, 4:5 & 1:1 masters, EXIF stripped; Next serves optimised sizes. |
-| Storage | `lib/storage.ts` — `local` (public/media) or `s3` (R2/S3) | Never hotlink partner images: we store our own optimised copies. |
+| Storage | `lib/storage.ts` — `local` (public/media) or `s3` (R2/S3) | Never hotlink external images: we store our own optimised copies. |
 | Payments | `lib/payments.ts` provider interface — **Stripe Checkout** (cards, Apple Pay, Google Pay) + `demo` provider | Card data never touches our servers. Network International / Telr / Tabby / Tamara = new provider implementing the same interface (ask the business first). |
 | Email | Resend over HTTP, else **logged outbox** | Every email visible in Admin → Email & WhatsApp log during the demo. Templates in `lib/email.ts` (branded, table-based). React Email can replace `layout()` without changing call sites. |
 | WhatsApp | **WhatsApp Business Cloud API** (`lib/whatsapp.ts`) + `wa.me` fallback | Status log per message; failures queue a retry job, then email staff. |
@@ -19,7 +19,7 @@
 | AI | Anthropic Claude (optional) | Vision pass for image curation, cake design summaries; Phase 3 concierge (tool use over the same catalogue functions). |
 | Auth | Email + password (bcrypt) & magic-link tokens, DB sessions with **hashed** tokens | Small, auditable; roles: customer, corporate_admin/buyer/approver, staff, admin, cake_maker. |
 | Analytics | First-party `AnalyticsEvent` + GA4 (client after consent, server via Measurement Protocol) | Funnels in Admin → Analytics; CSV export. |
-| Deploy | Dockerfile (standalone) + compose; Vercel-ready (`vercel.json` cron) | See `docs/DEPLOY.md`. |
+| Deploy | Dockerfile (standalone) + compose; Vercel-ready | See `docs/DEPLOY.md`. |
 
 ## 2. Folder structure
 
@@ -28,26 +28,25 @@ prisma/            schema.prisma, migrations/, seed.ts, seed-data.ts, seed-conte
 assets/            brand fonts (OFL), seed photography (your hampers; CC-licensed demo cakes + attribution.json)
 public/brand/      generated logo SVG/PNG variants, favicons, OG image
 public/media/      generated renditions & uploads (local driver; gitignored)
-scripts/           dev.ts (one-command start), local-db.ts, worker.ts, partner-sync.ts, brand-assets.ts,
-                   screenshots.ts, calibrate-images.ts, partner-report.ts
+scripts/           dev.ts (one-command start), local-db.ts, worker.ts, brand-assets.ts,
+                   screenshots.ts, calibrate-images.ts, update-2026-12.ts
 src/app/[locale]/  storefront (home, categories, product, cart, checkout, order, corporate, custom-cake, …)
 src/app/admin/     admin (server components + server actions in actions.ts)
-src/app/api/       route handlers (cart, checkout, delivery, leads, quotes, enquiries, uploads, stripe, cron, health…)
+src/app/api/       route handlers (cart, checkout, delivery, leads, quotes, enquiries, uploads, stripe, health…)
 src/components/    site/ (header, footer, contact system), product/, listing/, checkout/, custom/, admin/, ui/
-src/lib/           domain logic: pricing, delivery, orders, payments, partner/, images/, cake, email, whatsapp, auth…
+src/lib/           domain logic: pricing, delivery, orders, payments, publish, images/, cake, email, whatsapp, auth…
 messages/          en.json, ar.json
 tests/unit         vitest (pricing, delivery, hours)
 tests/e2e          Playwright (checkout, custom cake → WhatsApp, corporate quote, contact, admin)
-docs/              this file, PLAN, DEPLOY, ADMIN_GUIDE, GO_LIVE, QA, BRAND, PARTNER_SYNC, reports/
+docs/              this file, PLAN, DEPLOY, ADMIN_GUIDE, GO_LIVE, QA, BRAND
 ```
 
 ## 3. Data model (Prisma) — highlights
 
 Money is **integer fils** (AED × 100). Bilingual text uses `field` + `fieldAr`.
 
-- **Catalogue:** `Product` (type, status, source `monarch|june_flowers`, audience, availability, lead time, cutoff override, emirates served, tiered pricing JSON, personalisation JSON, SEO, partner linkage + partner price), `ProductVariant`, `ProductImage` (status `approved|rejected|needs_review`, score, reason, metrics, perceptual hash, source/attribution, renditions), `Category` (tree), `Collection`, `Occasion` + link tables, `Bundle`/`BundleItem`.
-- **Partner:** `PartnerSource` (adapter, markup default, cutoff, fulfilment contacts, *written permission flag*), `PartnerSyncRun` (stats + log), `PartnerProductChange` (diffs), `PartnerCategoryMapping` (→ category/occasion/ignore), `PartnerMarkupRule`.
-- **Commerce:** `Cart`/`CartItem`, `Order` (number, public tracking token, totals incl. VAT portion, PO, billing JSON, consents), `OrderItem` (snapshot + per-item partner fulfilment status), `OrderRecipient` (multi-address, date/slot, card message), `Delivery` (proof), `OrderEvent` (timeline), `Payment`, `Invoice`.
+- **Catalogue:** `Product` (type, status, source `monarch`, audience, availability, lead time, cutoff override, emirates served, tiered pricing JSON, personalisation JSON, SEO), `ProductVariant`, `ProductImage` (status `approved|rejected|needs_review`, score, reason, metrics, perceptual hash, source/attribution, renditions), `Category` (tree), `Collection`, `Occasion` + link tables, `Bundle`/`BundleItem`.
+- **Commerce:** `Cart`/`CartItem`, `Order` (number, public tracking token, totals incl. VAT portion, PO, billing JSON, consents), `OrderItem` (snapshot + per-item fulfilment status), `OrderRecipient` (multi-address, date/slot, card message), `Delivery` (proof), `OrderEvent` (timeline), `Payment`, `Invoice`.
 - **Delivery:** `DeliveryZone` (fee, free threshold, same-day cutoff, lead, capacity, `isPlaceholder`), `DeliverySlot` (capacity), `BlackoutDate`.
 - **Corporate:** `Company`, `CompanyUser` (roles), `Quote`/`QuoteItem`, `BrandingProof` (secure token), `RecipientList`.
 - **Custom:** `CakeFlavour`/`CakeFilling`/`CakeSize`/`CakeAddon`, `CakeMaker` (WhatsApp + routing JSON), `CakeEnquiry` (+ images, notes), `HamperEnquiry`, `WhatsAppMessage` (status log).
@@ -55,10 +54,9 @@ Money is **integer fils** (AED × 100). Bilingual text uses `field` + `fieldAr`.
 
 ## 4. Key flows
 
-- **Pricing** (`lib/pricing.ts`, unit-tested): VAT-inclusive prices, VAT *extracted*; tiered pricing; partner markup precedence product → category → default with round-up; bundle discount; custom cake estimate range (never a single price); hamper estimate.
-- **Delivery** (`lib/delivery.ts`, unit-tested): Dubai-time calendar; same-day only before the *earliest* of zone cutoff and item cutoffs (partner cutoffs respected); lead times; prep buffer; blackout dates (global/per emirate); daily & slot capacity; server-side validation at checkout.
-- **Checkout**: guest only; multi-recipient (assign each line); totals recomputed server-side; order created `pending_payment` → payment provider → webhook/demo marks paid → confirmation email → partner items routed to June Flowers (email/WhatsApp) → cart cleared.
-- **Partner sync** (`lib/partner/*`): adapter → upsert → mapping → markup → change diffs → image curation (download, score, dedupe, renditions) → publish rule (≥1 approved image). Removals detected on full runs only. Production gated by `PARTNER_SYNC_ENABLED` **and** written permission.
+- **Pricing** (`lib/pricing.ts`, unit-tested): VAT-inclusive prices, VAT *extracted*; tiered pricing; bundle discount; custom cake estimate range (never a single price); hamper estimate.
+- **Delivery** (`lib/delivery.ts`, unit-tested): Dubai-time calendar; same-day only before the *earliest* of zone cutoff and per-product cutoff overrides; lead times; prep buffer; blackout dates (global/per emirate); daily & slot capacity; server-side validation at checkout.
+- **Checkout**: guest only; multi-recipient (assign each line); totals recomputed server-side; order created `pending_payment` → payment provider → webhook/demo marks paid → confirmation email → cart cleared.
 - **Image curation** (`lib/images/analyze.ts`): resolution, Laplacian sharpness, exposure/contrast, saturation & colour cast, border uniformity/brightness/saturation (clean neutral backgrounds), edge-band text/overlay heuristic, collage gutters, banner aspect ratios → score 0–100 → status. Optional Claude vision rubric (logos, watermarks, hands, clutter) merges in. Monàra's own editorial (dark) photography is scored without the light-background preference.
 - **Custom cake**: multi-step form (saved locally) → live estimate API → submit → server re-validates lead time → design summary (Claude if configured, else structured template with "To confirm" flags) → branded PNG card → cake-maker routing → WhatsApp (card image + summary + chat-with-customer link) or logged fallback → emails → confirmation & status page. Staff confirm final price → Stripe payment link (deposit/full).
 

@@ -32,7 +32,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   <tr key={i.id} className="border-b border-cream-200">
                     <td className="py-2">
                       {i.name}
-                      {i.variantName && ` — ${i.variantName}`} × {i.qty} {i.source === "june_flowers" && <Badge tone="plum">partner · {i.fulfilmentStatus}</Badge>}
+                      {i.variantName && ` — ${i.variantName}`} × {i.qty}
                       {i.personalisation && <span className="block text-xs text-muted">{JSON.stringify(i.personalisation)}</span>}
                     </td>
                     <td className="py-2 text-end">{formatAED(i.unitFils * i.qty)}</td>

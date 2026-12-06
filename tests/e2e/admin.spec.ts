@@ -5,7 +5,7 @@ const PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "MonarchAdmin!2026";
 
 test.skip(({ isMobile }) => isMobile, "admin is desktop-first");
 
-test("admin: login, dashboard, image review, partner sync, orders", async ({ page }) => {
+test("admin: login, dashboard, image review, orders", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.getByLabel("Email").fill(EMAIL);
@@ -15,7 +15,7 @@ test("admin: login, dashboard, image review, partner sync, orders", async ({ pag
   await expect(page.getByText("Before go-live")).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: ".data/shots/admin_dashboard.png", fullPage: true });
 
-  await page.goto("/admin/images?status=needs_review&source=june_flowers");
+  await page.goto("/admin/images?status=needs_review");
   await expect(page.getByRole("heading", { name: "Image review" })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: ".data/shots/admin_images.png" });
   const approve = page.getByRole("button", { name: "Approve", exact: true }).first();
@@ -26,7 +26,6 @@ test("admin: login, dashboard, image review, partner sync, orders", async ({ pag
   }
 
   for (const [path, heading] of [
-    ["/admin/partner", /Partner sync/],
     ["/admin/orders", "Orders"],
     ["/admin/enquiries", "Custom enquiries"],
     ["/admin/quotes", "Corporate quotes"],
@@ -40,6 +39,5 @@ test("admin: login, dashboard, image review, partner sync, orders", async ({ pag
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-    if (process.env.SHOTS && path === "/admin/partner") await page.screenshot({ path: ".data/shots/admin_partner.png" });
   }
 });

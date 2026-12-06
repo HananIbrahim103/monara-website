@@ -2,7 +2,7 @@
  * Object storage adapter.
  *  - "local": writes to ./public/media (dev / single-VPS). URLs: /media/<key>
  *  - "s3": any S3-compatible store (Cloudflare R2, AWS S3). URLs: MEDIA_PUBLIC_BASE_URL/<key>
- * We never hotlink partner images: every image shown on the site is a copy we own.
+ * We never hotlink external images: every image shown on the site is a copy we own.
  */
 import fs from "node:fs/promises";
 import path from "node:path";

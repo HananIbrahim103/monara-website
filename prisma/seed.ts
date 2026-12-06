@@ -1,10 +1,9 @@
 /**
  * Seed: realistic, CLEARLY-MARKED SAMPLE data for demonstration.
- *   npm run db:seed            (SEED_PARTNER_LIMIT=40 by default; 0 skips the partner import)
+ *   npm run db:seed
  *
  * - Monàra festive hampers from the supplied photography (assets/seed/hampers)
  * - Monàra cakes from the supplied product photography (assets/seed/cakes-monarch)
- * - First batch of June Flowers products via the partner sync + image curation pipeline
  * - Sample bundles, add-ons, delivery zones, cake pricing, policies (for legal review), FAQs
  */
 import { PrismaClient, type ProductType } from "@prisma/client";
@@ -12,15 +11,14 @@ import bcrypt from "bcryptjs";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { CHOCOLATES, CAKE_ADDONS, CAKE_FILLINGS, CAKE_FLAVOURS, CAKE_SIZES, CATEGORIES, COLLECTIONS, HAMPERS, HAMPER_IMAGE_NOTES, JUNE_MAPPING, LEGACY_DEMO_CAKE_SLUGS, OCCASIONS, SLOTS, ZONES } from "./seed-data";
+import { CHOCOLATES, CAKE_ADDONS, CAKE_FILLINGS, CAKE_FLAVOURS, CAKE_SIZES, CATEGORIES, COLLECTIONS, HAMPERS, HAMPER_IMAGE_NOTES, LEGACY_DEMO_CAKE_SLUGS, OCCASIONS, SLOTS, ZONES } from "./seed-data";
 import { seedCatalogue } from "./seed-catalogue";
 import { FAQS, POLICIES, TESTIMONIALS } from "./seed-content";
 import { analyze, dHash } from "../src/lib/images/analyze";
 import { makeRenditions } from "../src/lib/images/process";
 import { DEFAULT_SETTINGS } from "../src/lib/settings";
 import { storage } from "../src/lib/storage";
-import { runPartnerSync, applyPublishRule } from "../src/lib/partner/sync";
-import { writePartnerReport } from "../scripts/partner-report";
+import { applyPublishRule } from "../src/lib/publish";
 import { WORDMARK } from "../src/components/brand/wordmark-paths";
 
 const db = new PrismaClient();
@@ -100,32 +98,6 @@ async function main() {
     await db.cakeAddon.upsert({ where: { slug }, update: {}, create: { slug, name, nameAr, priceFils: price, complexity } });
   if (!(await db.cakeMaker.count())) {
     await db.cakeMaker.create({ data: { name: "Cake Studio", whatsapp: "971543639718", email: "cakes@monara.local", userId: makerUser.id, routing: { emirates: [] } } });
-  }
-
-  // ── Partner source: June Flowers ──
-  const june = await db.partnerSource.upsert({
-    where: { key: "june_flowers" },
-    update: {},
-    create: {
-      key: "june_flowers",
-      name: "June Flowers",
-      baseUrl: "https://www.juneflowers.ae",
-      adapter: process.env.PARTNER_ADAPTER ?? "woo_store_api",
-      enabled: true,
-      defaultMarkupPct: 0, // ⚠ business decision — set in Admin → Partner sync → Markup
-      cutoffTime: null, // ⚠ confirm June Flowers' same-day cutoff
-      emiratesServed: ["dubai", "abu_dhabi", "sharjah", "ajman"],
-      fulfilmentEmail: "orders@partner.example",
-      writtenPermissionConfirmed: false,
-      imageTermsNote: "Verbal agreement to list all products. Awaiting written confirmation of data & image-use terms.",
-    },
-  });
-  for (const [slug, m] of Object.entries(JUNE_MAPPING)) {
-    await db.partnerCategoryMapping.upsert({
-      where: { sourceId_partnerCategory: { sourceId: june.id, partnerCategory: slug } },
-      update: {},
-      create: { sourceId: june.id, partnerCategory: slug, categoryId: m.category ? catIds[m.category] : null, occasionSlug: m.occasion ?? null, ignore: Boolean(m.ignore) },
-    });
   }
 
   // ── Monàra hampers (supplied photography) ──
@@ -305,17 +277,6 @@ ${c.pieces}. Each piece is wrapped by hand in our UAE studio and arranged on the
     await applyPublishRule(card.id);
   }
 
-  // ── Partner first batch ──
-  const limit = Number(process.env.SEED_PARTNER_LIMIT ?? 0);
-  if (limit > 0 && !(await db.product.count({ where: { partnerSourceId: june.id } }))) {
-    console.log(`Importing first batch of ${limit} June Flowers products (polite, throttled)…`);
-    try {
-      await runPartnerSync({ sourceKey: "june_flowers", trigger: "seed", limit, actor: "seed", log: (s) => console.log("  ·", s.slice(0, 160)) });
-    } catch (e) {
-      console.warn("⚠ Partner import skipped:", (e as Error).message);
-    }
-  }
-
   // ── Cakes & flowers (client photography) ──
   await seedCatalogue(db);
 
@@ -355,7 +316,6 @@ ${c.pieces}. Each piece is wrapped by hand in our UAE studio and arranged on the
     });
   }
 
-  await writePartnerReport(db);
   console.log(`\n✅ Seed complete.\n   Admin: admin@monarch.local / ${pw}  (change immediately)\n`);
 }
 

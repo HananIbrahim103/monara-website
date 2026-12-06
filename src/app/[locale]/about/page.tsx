@@ -13,7 +13,7 @@ const COPY = {
     title: "A gifting concierge, not a gift shop.",
     p: [
       "Monàra was created for the moments that matter in business and in life — the client you want to thank properly, the delegation you want to welcome well, the colleague whose milestone deserves more than an email.",
-      "From our UAE studio we curate hampers, arrange flowers with our florist partner and commission celebration cakes — finished by hand, branded with care and delivered on time across Dubai, Abu Dhabi, Sharjah and Ajman.",
+      "From our UAE studio we curate hampers, arrange fresh flowers and commission celebration cakes — finished by hand, branded with care and delivered on time across Dubai, Abu Dhabi, Sharjah and Ajman.",
       "We look after the details buyers worry about: artwork proofs before production, tax invoices for procurement, one-tap contact with a real person, and honest delivery promises based on real cutoffs.",
     ],
     note: "[Placeholder copy — add the founder's story, studio photography and team introductions.]",
@@ -24,7 +24,7 @@ const COPY = {
     title: "كونسيرج للهدايا، لا مجرد متجر.",
     p: [
       "وُلدت مونارا للحظات المهمة في العمل والحياة — العميل الذي تريد شكره كما يليق، والوفد الذي تريد الترحيب به، والزميل الذي يستحق إنجازه أكثر من رسالة.",
-      "من استوديونا في الإمارات ننتقي السلال، وننسّق الزهور مع شريكنا، ونصنع كيك الاحتفالات — بلمسات يدوية وهوية مدروسة وتوصيل في الموعد إلى دبي وأبوظبي والشارقة وعجمان.",
+      "من استوديونا في الإمارات ننتقي السلال، وننسّق الزهور الطازجة، ونصنع كيك الاحتفالات — بلمسات يدوية وهوية مدروسة وتوصيل في الموعد إلى دبي وأبوظبي والشارقة وعجمان.",
       "نهتم بالتفاصيل التي تقلق المشترين: نماذج التصميم قبل الإنتاج، والفواتير الضريبية، والتواصل الفوري مع شخص حقيقي، ووعود توصيل صادقة.",
     ],
     note: "[نص مؤقت — أضف قصة المؤسس وصور الاستوديو وتعريف الفريق.]",

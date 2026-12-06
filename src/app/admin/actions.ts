@@ -6,7 +6,7 @@ import { Prisma, type ImageStatus, type OrderStatus, type ProductStatus } from "
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { applyPublishRule, runPartnerSync } from "@/lib/partner/sync";
+import { applyPublishRule } from "@/lib/publish";
 import { saveSetting, type AllSettings } from "@/lib/settings";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { stripe } from "@/lib/payments";
@@ -84,62 +84,6 @@ export async function updateProduct(id: string, fd: FormData) {
   await audit(u.email, "product_update", "Product", id, { before: { priceFils: before?.priceFils, status: before?.status }, after: { priceFils: data.priceFils, status: data.status } }, u.id);
   revalidatePath(`/admin/products/${id}`);
   redirect(`/admin/products/${id}?saved=1`);
-}
-
-// ───────── Partner ─────────
-export async function triggerPartnerSync(fd: FormData) {
-  const u = await requireRole(["admin"]);
-  const limit = Number(fd.get("limit") || 0) || undefined;
-  try {
-    await runPartnerSync({ sourceKey: "june_flowers", trigger: "manual", limit, actor: u.email });
-  } catch (e) {
-    redirect(`/admin/partner?error=${encodeURIComponent((e as Error).message)}`);
-  }
-  revalidatePath("/admin/partner");
-  redirect("/admin/partner?ran=1");
-}
-
-export async function savePartnerSettings(fd: FormData) {
-  const u = await requireRole(["admin"]);
-  await db.partnerSource.update({
-    where: { key: "june_flowers" },
-    data: {
-      defaultMarkupPct: Number(fd.get("defaultMarkupPct") || 0),
-      cutoffTime: String(fd.get("cutoffTime") || "") || null,
-      fulfilmentEmail: String(fd.get("fulfilmentEmail") || "") || null,
-      fulfilmentWhatsapp: String(fd.get("fulfilmentWhatsapp") || "") || null,
-      writtenPermissionConfirmed: fd.get("writtenPermissionConfirmed") === "on",
-      imageTermsNote: String(fd.get("imageTermsNote") || "") || null,
-      adapter: String(fd.get("adapter") || "woo_store_api"),
-    },
-  });
-  await audit(u.email, "partner_settings", "PartnerSource", "june_flowers", Object.fromEntries(fd), u.id);
-  revalidatePath("/admin/partner");
-}
-
-export async function saveMapping(fd: FormData) {
-  const u = await requireRole(["admin"]);
-  const id = String(fd.get("id"));
-  await db.partnerCategoryMapping.update({
-    where: { id },
-    data: { categoryId: String(fd.get("categoryId") || "") || null, occasionSlug: String(fd.get("occasionSlug") || "") || null, ignore: fd.get("ignore") === "on" },
-  });
-  await audit(u.email, "partner_mapping", "PartnerCategoryMapping", id, null, u.id);
-  revalidatePath("/admin/partner");
-}
-
-export async function addMarkupRule(fd: FormData) {
-  const u = await requireRole(["admin"]);
-  const src = await db.partnerSource.findUniqueOrThrow({ where: { key: "june_flowers" } });
-  await db.partnerMarkupRule.create({ data: { sourceId: src.id, scope: String(fd.get("scope")), scopeId: String(fd.get("scopeId")), markupPct: Number(fd.get("markupPct")), roundTo: Number(fd.get("roundTo") || 500) } });
-  await audit(u.email, "markup_rule_add", "PartnerMarkupRule", null, Object.fromEntries(fd), u.id);
-  revalidatePath("/admin/partner");
-}
-
-export async function acknowledgeChanges() {
-  await requireRole();
-  await db.partnerProductChange.updateMany({ where: { acknowledged: false }, data: { acknowledged: true } });
-  revalidatePath("/admin/partner");
 }
 
 // ───────── Orders ─────────

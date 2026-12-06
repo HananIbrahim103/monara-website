@@ -12,7 +12,6 @@ import { esc, layout, rowsTable, sendEmail } from "./email";
 import { formatAED } from "./money";
 import { siteUrl } from "./contact";
 import { audit } from "./audit";
-import { sendWhatsApp } from "./whatsapp";
 
 const phone = z.string().trim().min(7).max(25).regex(/^[+\d][\d\s()-]+$/, "invalid_phone");
 
@@ -171,7 +170,7 @@ export async function createOrderFromCart(input: CheckoutInput) {
 
 /** Payment confirmed (webhook or demo). Idempotent. */
 export async function markOrderPaid(orderId: string, provider: string, providerRef: string, raw?: unknown) {
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: { include: { product: { include: { partnerSource: true } } } }, recipients: true } });
+  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: { include: { product: true } }, recipients: true } });
   if (!order || order.status !== "pending_payment") return order;
   await db.$transaction([
     db.payment.create({ data: { orderId, provider, providerRef, amountFils: order.totalFils, status: "succeeded", raw: (raw ?? undefined) as never } }),
@@ -184,7 +183,6 @@ export async function markOrderPaid(orderId: string, provider: string, providerR
   // Clear the cart that produced this order
   if (order.cartId) await db.cartItem.deleteMany({ where: { cartId: order.cartId, createdAt: { lte: order.createdAt } } }).catch(() => {});
   await sendOrderConfirmation(order.id);
-  await routePartnerItems(order.id);
   return order;
 }
 
@@ -202,22 +200,4 @@ ${o.recipients.map((r) => rowsTable([[ar ? "إلى" : "To", `${r.name}, ${r.area
   await sendEmail({ to: o.email, subject: ar ? `تأكيد الطلب ${o.number}` : `Your Monàra order ${o.number}`, html: layout({ title: ar ? "تم تأكيد طلبك" : "Your order is confirmed", body, dir: ar ? "rtl" : "ltr", cta: { label: ar ? "عرض الطلب" : "View your order", href: url } }) });
   const s = await getSettings();
   await sendEmail({ to: process.env.STAFF_NOTIFY_EMAIL ?? s.contact.email, subject: `[Monàra] New order ${o.number} · ${formatAED(o.totalFils)}`, html: layout({ title: `New order ${o.number}`, body: rowsTable([["Customer", `${o.customerName} · ${o.email} · ${o.phone}`], ["Total", formatAED(o.totalFils)], ["PO", o.poNumber]]) + items }) });
-}
-
-/** Route partner-sourced items to the partner (email + optional WhatsApp). */
-export async function routePartnerItems(orderId: string) {
-  const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: { include: { product: { include: { partnerSource: true } }, recipient: true } } } });
-  const bySource = new Map<string, typeof o.items>();
-  for (const i of o.items) if (i.product.partnerSource) bySource.set(i.product.partnerSource.id, [...(bySource.get(i.product.partnerSource.id) ?? []), i]);
-  for (const items of bySource.values()) {
-    const src = items[0].product.partnerSource!;
-    const rows = items.map((i) => [
-      `${i.name} × ${i.qty}`,
-      `Partner ref ${i.product.partnerProductId} · deliver ${i.recipient?.deliveryDate.toISOString().slice(0, 10)} ${i.recipient?.slotLabel ?? ""} to ${i.recipient?.name}, ${i.recipient?.area}, ${i.recipient?.emirate}${i.recipient?.cardMessage ? ` · Card: “${i.recipient.cardMessage}”` : ""}`,
-    ]) as [string, string][];
-    if (src.fulfilmentEmail) await sendEmail({ to: src.fulfilmentEmail, subject: `Monàra order ${o.number} — fulfilment request`, html: layout({ title: `Fulfilment request · ${o.number}`, body: `<p>Please prepare the following for Monàra. Do not include your own branding or pricing inside the delivery.</p>${rowsTable(rows)}` }) });
-    if (src.fulfilmentWhatsapp) await sendWhatsApp({ to: src.fulfilmentWhatsapp, kind: "partner_order", refType: "Order", refId: o.id, body: `Monàra order ${o.number}\n${rows.map((r) => `• ${r[0]} — ${r[1]}`).join("\n")}` });
-    await db.orderItem.updateMany({ where: { id: { in: items.map((i) => i.id) } }, data: { fulfilmentStatus: "sent_to_partner" } });
-    await db.orderEvent.create({ data: { orderId: o.id, status: "received", note: `${items.length} item(s) routed to ${src.name}`, actor: "system", visibleToCustomer: false } });
-  }
 }

@@ -6,7 +6,6 @@ import {
   estimateCake,
   estimateHamper,
   freeDeliveryProgress,
-  partnerRetailPrice,
   unitPriceForQty,
 } from "@/lib/pricing";
 import { formatAED, vatFromInclusive } from "@/lib/money";
@@ -34,22 +33,6 @@ describe("tiered pricing", () => {
     expect(unitPriceForQty(25000, 150, tiers)).toBe(21000);
   });
   it("handles null tiers", () => expect(unitPriceForQty(25000, 500, null)).toBe(25000));
-});
-
-describe("partner markup", () => {
-  const rules = [
-    { scope: "category" as const, scopeId: "roses", markupPct: 30, roundTo: 500 },
-    { scope: "product" as const, scopeId: "p1", markupPct: 10, roundTo: 100 },
-  ];
-  it("product rule beats category rule", () => {
-    expect(partnerRetailPrice(30000, { productId: "p1", categorySlugs: ["roses"], defaultMarkupPct: 20 }, rules)).toBe(33000);
-  });
-  it("category rule beats default and rounds up to AED 5", () => {
-    expect(partnerRetailPrice(29900, { categorySlugs: ["roses"], defaultMarkupPct: 20 }, rules)).toBe(39000);
-  });
-  it("falls back to default markup", () => {
-    expect(partnerRetailPrice(10000, { categorySlugs: [], defaultMarkupPct: 20 }, rules)).toBe(12000);
-  });
 });
 
 describe("cart totals", () => {

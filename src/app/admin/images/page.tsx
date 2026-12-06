@@ -30,7 +30,7 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
         <span className="mx-2 text-muted">|</span>
-        {["", "june_flowers", "monarch_upload", "demo_openverse"].map((s) => (
+        {["", "monarch_upload", "demo_openverse"].map((s) => (
           <Link key={s} href={`/admin/images?status=${status}${s ? `&source=${s}` : ""}`} className={`rounded-full px-3 py-1.5 ${sp.source === s || (!sp.source && !s) ? "bg-cream-200" : ""}`}>
             {s || "all sources"}
           </Link>

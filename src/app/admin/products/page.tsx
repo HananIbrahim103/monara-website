@@ -7,19 +7,18 @@ import { Badge, Shell, Table } from "@/components/admin/Shell";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; source?: string; type?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; type?: string }> }) {
   const user = await requireRole();
   const sp = await searchParams;
   const where: Prisma.ProductWhereInput = {
     ...(sp.status ? { status: sp.status as ProductStatus } : {}),
-    ...(sp.source ? { source: sp.source as never } : {}),
     ...(sp.type ? { type: sp.type as never } : {}),
     ...(sp.q ? { name: { contains: sp.q, mode: "insensitive" } } : {}),
   };
   const products = await db.product.findMany({
     where,
     include: { images: { where: { isPrimary: true }, take: 1 }, _count: { select: { images: true } } },
-    orderBy: [{ source: "asc" }, { type: "asc" }, { name: "asc" }],
+    orderBy: [{ type: "asc" }, { name: "asc" }],
     take: 300,
   });
   return (
@@ -28,7 +27,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <input name="q" defaultValue={sp.q} placeholder="Search name" className="field !w-56" />
         {[
           ["status", ["", "active", "draft", "hidden", "archived"]],
-          ["source", ["", "monarch", "june_flowers"]],
           ["type", ["", "hamper", "flowers", "cake", "bundle", "addon"]],
         ].map(([k, opts]) => (
           <select key={k as string} name={k as string} defaultValue={sp[k as "status"]} className="field !w-40">
@@ -41,8 +39,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         ))}
         <button className="btn btn-outline !min-h-10 text-ink">Filter</button>
       </form>
-      <p className="mb-4 text-xs text-muted">New Monàra products: create via seed/API for now; full create form + image upload is in the Phase 2 backlog (docs/PLAN.md). Partner items are flagged and price-managed by markup rules.</p>
-      <Table head={["", "Product", "Type", "Source", "Price", "Status", "Images", "Flags"]}>
+      <p className="mb-4 text-xs text-muted">New Monàra products: create via seed/API for now; full create form + image upload is in the Phase 2 backlog (docs/PLAN.md).</p>
+      <Table head={["", "Product", "Type", "Price", "Status", "Images", "Flags"]}>
         {products.map((p) => (
           <tr key={p.id} className="hover:bg-cream-100/60">
             <td className="px-4 py-2">
@@ -57,10 +55,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Link>
             </td>
             <td className="px-4 py-2">{p.type}</td>
-            <td className="px-4 py-2">{p.source === "june_flowers" ? <Badge tone="plum">Partner</Badge> : <Badge>Monàra</Badge>}</td>
             <td className="px-4 py-2">
               {formatAED(p.priceFils)}
-              {p.partnerPriceFils != null && <span className="block text-xs text-muted">partner {formatAED(p.partnerPriceFils)}</span>}
             </td>
             <td className="px-4 py-2">
               <Badge tone={p.status === "active" ? "good" : p.status === "draft" ? "warn" : "neutral"}>{p.status}</Badge>
@@ -71,7 +67,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </Link>
             </td>
             <td className="px-4 py-2 text-xs">
-              {p.isSample && <Badge tone="warn">sample</Badge>} {p.priceIsPlaceholder && <Badge tone="warn">sample price</Badge>} {p.partnerRemovedAt && <Badge tone="bad">removed by partner</Badge>}
+              {p.isSample && <Badge tone="warn">sample</Badge>} {p.priceIsPlaceholder && <Badge tone="warn">sample price</Badge>}
             </td>
           </tr>
         ))}

@@ -6,7 +6,7 @@
  *  - Delivery fees are VAT-inclusive too.
  *  - Never invent promotions: discounts only come from a real Promotion record.
  */
-import { roundTo, roundUpTo, vatFromInclusive } from "./money";
+import { roundTo, vatFromInclusive } from "./money";
 
 export interface TierPrice {
   minQty: number;
@@ -18,30 +18,6 @@ export function unitPriceForQty(baseFils: number, qty: number, tiers?: TierPrice
   if (!tiers?.length) return baseFils;
   const eligible = tiers.filter((t) => qty >= t.minQty).sort((a, b) => b.minQty - a.minQty);
   return eligible[0]?.priceFils ?? baseFils;
-}
-
-export interface MarkupRule {
-  scope: "category" | "product";
-  scopeId: string;
-  markupPct: number;
-  roundTo: number;
-}
-
-/**
- * Monàra retail price for a partner item.
- * Precedence: product rule → first matching category rule → source default.
- */
-export function partnerRetailPrice(
-  partnerFils: number,
-  ctx: { productId?: string; categorySlugs: string[]; defaultMarkupPct: number },
-  rules: MarkupRule[],
-) {
-  const productRule = ctx.productId ? rules.find((r) => r.scope === "product" && r.scopeId === ctx.productId) : undefined;
-  const categoryRule = rules.find((r) => r.scope === "category" && ctx.categorySlugs.includes(r.scopeId));
-  const rule = productRule ?? categoryRule;
-  const pct = rule?.markupPct ?? ctx.defaultMarkupPct;
-  const step = rule?.roundTo ?? 500;
-  return roundUpTo(partnerFils * (1 + pct / 100), step);
 }
 
 export interface CartLine {
